@@ -46,8 +46,8 @@
     box.id = 'presenterHidupBox';
     box.innerHTML =
       '<h3>🧑 Presenter Hidup</h3>' +
-      '<p class="note">Tokoh di gambar adegan dibuat terasa hidup dengan napas, ayun halus, dan gerakan kamera — wajah gambar tidak ditempeli apa pun, jadi tetap bagus. Kedip/mulut tempelan dimatikan secara bawaan karena merusak wajah; hanya nyalakan di pengaturan lanjutan di bawah bila benar-benar mau, dengan risiko kualitas.</p>' +
-      '<label style="font-weight:700"><input type="checkbox" id="phAktif" style="width:28px;height:28px;vertical-align:-7px"> Aktifkan Presenter Hidup (napas, ayun, kamera)</label>' +
+      '<p class="note">Tokoh di gambar adegan dibuat benar-benar hidup: hijab dan ujung pakaian berayun, badan bernapas dan bercondong, latar berparallax, elemen sesuai produk bergerak (air, busa, kain), kamera berjalan ke aksi — wajah gambar tidak ditempeli apa pun, jadi tetap bagus. Kedip/mulut tempelan dimatikan secara bawaan karena merusak wajah; hanya nyalakan di pengaturan lanjutan di bawah bila benar-benar mau, dengan risiko kualitas.</p>' +
+      '<label style="font-weight:700"><input type="checkbox" id="phAktif" style="width:28px;height:28px;vertical-align:-7px"> Aktifkan Gerak Hidup (mesh ayun, parallax, elemen produk)</label>' +
       '<details style="margin-top:10px"><summary>⚙️ Pengaturan lanjutan: kedip &amp; mulut tempelan (tidak disarankan)</summary>' +
       '<p class="note">⚠️ Peringatan kualitas: kelopak dan mulut tempelan kode terlihat kasar dan tidak menyatu dengan gambar — hasil uji kami dinilai jelek sebagai penonton. Bawaan: mati. Nyalakan hanya bila kamu sadar risikonya.</p>' +
       '<label style="font-weight:700"><input type="checkbox" id="phOverlay" style="width:28px;height:28px;vertical-align:-7px"> Nyalakan kedip &amp; mulut tempelan</label></details>' +
