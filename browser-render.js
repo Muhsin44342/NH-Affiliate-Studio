@@ -159,38 +159,152 @@
     ctx.textAlign = 'left';
   }
 
-  function presenterHidup(ctx, img, crop, t, amp) {
+  function validasiTanda(ph, img) {
+    if (!ph || !ph.mataKiri || !ph.mataKanan || !ph.mulut) return null;
+    const aspek = img.width / img.height;
+    const P = pt => ({ x: pt.x * aspek, y: pt.y });
+    const a = P(ph.mataKiri), b = P(ph.mataKanan), m = P(ph.mulut);
+    for (const pt of [ph.mataKiri, ph.mataKanan, ph.mulut])
+      if (pt.x < 0.02 || pt.x > 0.98 || pt.y < 0.02 || pt.y > 0.98) return null;
+    if (a.x >= b.x) return null;
+    const jarak = Math.hypot(b.x - a.x, b.y - a.y);
+    if (jarak < 0.025 || jarak > 0.30) return null;
+    if (Math.abs(b.y - a.y) > 0.38 * jarak) return null;
+    const dyMulut = m.y - (a.y + b.y) / 2;
+    if (dyMulut < 0.45 * jarak || dyMulut > 1.7 * jarak) return null;
+    if (Math.abs(m.x - (a.x + b.x) / 2) > 0.35 * jarak) return null;
+    return { jarak };
+  }
+  const cacheWajah = new WeakMap();
+  function cekPikselWajah(img, ph, jarak) {
+    const kunci = [ph.mataKiri, ph.mataKanan, ph.mulut]
+      .map(pt => pt.x.toFixed(3) + ',' + pt.y.toFixed(3)).join('|');
+    const lama = cacheWajah.get(img);
+    if (lama && lama.kunci === kunci) return lama.hasil;
+    let hasil = null;
+    try {
+      const skala = Math.min(1, 480 / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.max(2, Math.round(img.width * skala));
+      c.height = Math.max(2, Math.round(img.height * skala));
+      const x2 = c.getContext('2d', { willReadFrequently: true });
+      x2.drawImage(img, 0, 0, c.width, c.height);
+      const ambil = (pt, dx, dy) => {
+        const px = Math.min(c.width - 1, Math.max(0, Math.round((pt.x + (dx || 0)) * c.width)));
+        const py = Math.min(c.height - 1, Math.max(0, Math.round((pt.y + (dy || 0)) * c.height)));
+        const d = x2.getImageData(px, py, 1, 1).data;
+        return [d[0], d[1], d[2]];
+      };
+      const terang = rgb => 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+      const pipi = { x: (ph.mataKiri.x + ph.mataKanan.x) / 2,
+                     y: (ph.mataKiri.y + ph.mulut.y) / 2 };
+      const kulit = ambil(pipi, jarak * 0.55, 0);
+      const kulit2 = ambil(pipi, -jarak * 0.55, 0);
+      const skin = terang(kulit) > terang(kulit2) ? kulit : kulit2;
+      const gelapMata = pt => {
+        let min = 1e9;
+        for (const dx of [-0.006, 0, 0.006]) for (const dy of [-0.004, 0, 0.004])
+          min = Math.min(min, terang(ambil(pt, dx, dy)));
+        return min;
+      };
+      const mataOk = gelapMata(ph.mataKiri) < terang(skin) - 45 &&
+                     gelapMata(ph.mataKanan) < terang(skin) - 45;
+      const bibir = ambil(ph.mulut);
+      const mulutOk = terang(bibir) < terang(skin) - 22 ||
+                      (bibir[0] - bibir[2]) > (skin[0] - skin[2]) + 28;
+      if (mataOk || mulutOk)
+        hasil = { kedip: mataOk, mulut: mulutOk, kulit: skin, bibir };
+    } catch (e) { hasil = null; } // canvas tercemar CORS dsb: overlay mati
+    cacheWajah.set(img, { kunci, hasil });
+    return hasil;
+  }
+  function presenterHidup(ctx, img, crop, t, amp, beat) {
     const ph = window.NH_PRESENTER;
     if (!ph || ph.aktif === false) return;
+    if (ph.namaFile && beat && beat.namaFile && ph.namaFile !== beat.namaFile) return;
+    if (ph.namaFile && beat && !beat.namaFile && !beat._tandaBerlaku) return;
+    const v = validasiTanda(ph, img);
+    if (!v) return; // geometri ragu: wajah dibiarkan bersih
+    const wajah = cekPikselWajah(img, ph, v.jarak);
+    if (!wajah) return;
     const keKanvas = pt => ({
       x: (pt.x * img.width - crop.x) / crop.w * W,
       y: (pt.y * img.height - crop.y) / crop.h * H
     });
-    const skala = W / crop.w * img.width;
+    const ka = keKanvas(ph.mataKiri), kb = keKanvas(ph.mataKanan);
+    const jarakPx = Math.hypot(kb.x - ka.x, kb.y - ka.y);
+    if (jarakPx < 14 || jarakPx > 320) return;
     const faseKedip = t % 3.4;
     const tutup = faseKedip < 0.13 ? Math.sin(faseKedip / 0.13 * Math.PI) : 0;
-    if (tutup > 0.05) {
-      for (const kunci of ['mataKiri', 'mataKanan']) {
-        if (!ph[kunci]) continue;
-        const m = keKanvas(ph[kunci]);
-        const rx = Math.max(10, skala * 0.030), ry = Math.max(3, skala * 0.016 * tutup);
+    if (wajah.kedip && tutup > 0.05) {
+      const k = wajah.kulit;
+      for (const m of [ka, kb]) {
+        const rx = jarakPx * 0.24, ry = Math.max(1.5, jarakPx * 0.11 * tutup);
         ctx.save();
-        ctx.fillStyle = 'rgba(247,211,179,.96)';
-        ctx.beginPath(); ctx.ellipse(m.x, m.y, rx, ry + 2, 0, 0, 7); ctx.fill();
-        ctx.strokeStyle = 'rgba(90,55,40,.85)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(m.x, m.y, rx, ry, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.fillStyle = 'rgba(' + k[0] + ',' + k[1] + ',' + k[2] + ',.97)';
+        ctx.beginPath(); ctx.ellipse(m.x, m.y, rx, ry + 1, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(70,45,35,.8)'; ctx.lineWidth = Math.max(1.5, jarakPx * 0.03);
+        ctx.beginPath(); ctx.ellipse(m.x, m.y, rx, ry, 0, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
         ctx.restore();
       }
     }
-    if (ph.mulut && amp > 0.03) {
+    if (wajah.mulut && amp > 0.04) {
       const m = keKanvas(ph.mulut);
-      const rx = Math.max(7, skala * 0.017);
-      const ry = Math.max(2, skala * 0.020 * Math.min(1, amp * 1.6));
+      const b = wajah.bibir;
+      const rx = jarakPx * 0.17;
+      const ry = Math.max(1.2, jarakPx * 0.11 * Math.min(1, amp * 1.5));
       ctx.save();
-      ctx.fillStyle = 'rgba(140,60,55,.88)';
+      ctx.fillStyle = 'rgba(' + Math.round(b[0] * 0.62) + ',' + Math.round(b[1] * 0.5) +
+        ',' + Math.round(b[2] * 0.55) + ',.92)';
       ctx.beginPath(); ctx.ellipse(m.x, m.y, rx, ry, 0, 0, 7); ctx.fill();
       ctx.restore();
     }
+  }
+
+  function elemenBeat(ctx, beat, fotoImg) {
+    ctx.save(); ctx.textAlign = 'center';
+    if (beat.beat === 'checklist') {
+      ['Kata deskripsinya', 'Cek faktanya', 'Baru putuskan'].forEach((it, i) => {
+        const y = 728 + i * 66;
+        ctx.fillStyle = 'rgba(255,255,255,.94)'; rr(ctx, 130, y, 460, 58, 29); ctx.fill();
+        ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.arc(178, y + 29, 18, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(168, y + 29); ctx.lineTo(176, y + 38);
+        ctx.lineTo(190, y + 20); ctx.stroke();
+        ctx.fillStyle = '#1f2937'; teksPas(ctx, it, 350, 30);
+        ctx.textAlign = 'left'; ctx.fillText(it, 214, y + 40); ctx.textAlign = 'center';
+      });
+    }
+    if (beat.beat === 'podium') {
+      [['2', 110, 852, 118], ['1', 295, 786, 184], ['3', 480, 852, 118]].forEach(([n, x, y, h]) => {
+        ctx.fillStyle = n === '1' ? 'rgba(245,158,11,.95)' : 'rgba(229,231,235,.95)';
+        rr(ctx, x, y, 130, h, 14); ctx.fill();
+        ctx.fillStyle = n === '1' ? '#fff' : '#6b7280';
+        ctx.font = 'bold 58px sans-serif'; ctx.fillText(n, x + 65, y + 76);
+      });
+    }
+    if (beat.beat === 'harga' && beat.harga) {
+      const teks = 'Rp' + String(beat.harga).replace(/\D/g, '')
+        .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      teksPas(ctx, teks, 420, 58);
+      const w = ctx.measureText(teks).width + 70;
+      ctx.fillStyle = '#e11d48'; rr(ctx, W / 2 - w / 2, 700, w, 92, 46); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillText(teks, W / 2, 700 + 62);
+    }
+    if (fotoImg && ['solusi', 'demo', 'cta', 'pede'].includes(beat.beat)) {
+      const fx = 452, fy = 560, fw = 228, fh = 330;
+      ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
+      ctx.fillStyle = '#fff'; rr(ctx, fx, fy, fw, fh, 24); ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.save(); rr(ctx, fx + 10, fy + 10, fw - 20, fh - 20, 18); ctx.clip();
+      const skala = Math.max((fw - 20) / fotoImg.width, (fh - 20) / fotoImg.height);
+      ctx.drawImage(fotoImg, fx + fw / 2 - fotoImg.width * skala / 2,
+        fy + fh / 2 - fotoImg.height * skala / 2, fotoImg.width * skala, fotoImg.height * skala);
+      ctx.restore();
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 5; rr(ctx, fx, fy, fw, fh, 24); ctx.stroke();
+    }
+    ctx.restore(); ctx.textAlign = 'left';
   }
 
   function gambarAdegan(ctx, beat, img, p, t, fotoImg, amp) {
@@ -199,16 +313,17 @@
       const hidup = ph && ph.aktif !== false;
       const napas = hidup ? Math.sin(t * 1.7) * 0.006 : 0;
       const ayunX = hidup ? Math.sin(t * 0.9) * 0.004 : 0;
-      const zoom = 1.04 + 0.09 * ease(p) + napas;
+      const zoom = (beat._cadanganTokoh ? 1.16 + (beat._variasi || 0) * 0.07 : 1.04) + 0.09 * ease(p) + napas;
       const fx = (beat.fx != null ? beat.fx : 0.5) + ayunX;
-      const fy = (beat.fy != null ? beat.fy : 0.45) + (p - 0.5) * 0.08 + (hidup ? Math.sin(t * 1.7) * 0.003 : 0);
+      const fy = (beat.fy != null ? beat.fy : 0.45) + (beat._cadanganTokoh ? ((beat._variasi || 0) % 3 - 1) * 0.05 : 0) + (p - 0.5) * 0.08 + (hidup ? Math.sin(t * 1.7) * 0.003 : 0);
       let cw = Math.min(img.width, img.height * 9 / 16), ch = cw * 16 / 9;
       if (ch > img.height) { ch = img.height; cw = ch * 9 / 16; }
       cw /= zoom; ch /= zoom;
       const cx = Math.min(Math.max(fx * img.width, cw / 2), img.width - cw / 2);
       const cy = Math.min(Math.max(fy * img.height, ch / 2), img.height - ch / 2);
       ctx.drawImage(img, cx - cw / 2, cy - ch / 2, cw, ch, 0, 0, W, H);
-      presenterHidup(ctx, img, { x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch }, t, amp || 0);
+      presenterHidup(ctx, img, { x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch }, t, amp || 0, beat);
+      if (beat._cadanganTokoh) elemenBeat(ctx, beat, fotoImg);
     } else {
       gambarFallback(ctx, beat, fotoImg, p, t);
     }
@@ -255,31 +370,37 @@
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
       ctx.fillText(teks, W / 2, 930 + 56); ctx.textAlign = 'left';
     }
-    const chip = beat.img ? (SUMBER[beat.sumber] || 'ADEGAN GAMBAR AI') : 'KARTUN KODE (cadangan)';
+    const chip = beat._cadanganTokoh ? 'TOKOH SAMA — ADEGAN CADANGAN'
+      : beat.img ? (SUMBER[beat.sumber] || 'ADEGAN GAMBAR AI') : 'KARTUN KODE (cadangan)';
     ctx.font = 'bold 21px sans-serif';
     const chw = ctx.measureText(chip).width + 30;
-    ctx.fillStyle = beat.img ? 'rgba(124,58,237,.92)' : 'rgba(24,38,46,.92)';
+    ctx.fillStyle = (beat.img || beat._cadanganTokoh) ? 'rgba(124,58,237,.92)' : 'rgba(24,38,46,.92)';
     rr(ctx, 30, 992, chw, 42, 21); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillText(chip, 45, 1020);
     const kata = (beat.narasi || '').toUpperCase().split(/\s+/).filter(Boolean);
     if (!kata.length) return;
     const aktif = Math.min(kata.length - 1, Math.floor(p * kata.length));
-    ctx.font = 'bold 40px sans-serif';
-    const baris = []; let cur = [];
-    for (const k of kata) {
-      cur.push(k);
-      if (ctx.measureText(cur.join(' ')).width > 600) { baris.push(cur.slice(0, -1)); cur = [k]; }
+    let baris = [], fsSub = 40;
+    for (; fsSub >= 28; fsSub -= 3) {
+      ctx.font = 'bold ' + fsSub + 'px sans-serif';
+      baris = []; let cur = [];
+      for (const k of kata) {
+        cur.push(k);
+        if (ctx.measureText(cur.join(' ')).width > 600) { baris.push(cur.slice(0, -1)); cur = [k]; }
+      }
+      if (cur.length) baris.push(cur);
+      if (baris.length <= 3) break;
     }
-    if (cur.length) baris.push(cur);
+    ctx.font = 'bold ' + fsSub + 'px sans-serif';
     let idxKata = 0;
     baris.slice(-3).forEach((b, bi, arr) => {
-      const y = 1185 - (arr.length - 1 - bi) * 52;
+      const y = 1185 - (arr.length - 1 - bi) * (fsSub + 12);
       const totalW = ctx.measureText(b.join(' ')).width;
       let x = W / 2 - totalW / 2;
       for (const k of b) {
         const kw = ctx.measureText(k).width;
         if (idxKata === aktif) {
-          ctx.fillStyle = '#dc2626'; rr(ctx, x - 7, y - 40, kw + 14, 52, 10); ctx.fill();
+          ctx.fillStyle = '#dc2626'; rr(ctx, x - 7, y - fsSub, kw + 14, fsSub + 12, 10); ctx.fill();
         }
         ctx.lineWidth = 7; ctx.strokeStyle = '#111'; ctx.strokeText(k, x, y);
         ctx.fillStyle = '#fff'; ctx.fillText(k, x, y);
@@ -291,7 +412,19 @@
   async function render(opts) {
     const beats = opts.beats;
     const imgs = await Promise.all(beats.map(b => b.img ? muatGambar(b.img).catch(() => null) : null));
-    const fotos = await Promise.all(beats.map(b => (!b.img && b.foto) ? muatGambar(b.foto).catch(() => null) : null));
+    const idxTokoh = imgs.findIndex(Boolean);
+    if (idxTokoh >= 0) {
+      beats.forEach((b, i) => {
+        if (!imgs[i]) {
+          imgs[i] = imgs[idxTokoh];
+          b._cadanganTokoh = true;
+          b._variasi = i;
+          if (b.fx == null) b.fx = beats[idxTokoh].fx;
+          if (b.fy == null) b.fy = beats[idxTokoh].fy;
+        }
+      });
+    }
+    const fotos = await Promise.all(beats.map(b => (b.foto && (!b.img || b._cadanganTokoh)) ? muatGambar(b.foto).catch(() => null) : null));
     let durasi = beats.map(b => Math.max(2.4, (b.narasi || '').length / 13));
     let audioCtx = null, audioSrc = null, dest = null, analyser = null;
     if (opts.audioDataUrl) {
@@ -347,5 +480,5 @@
     return { blob: new Blob(chunks, { type: mime.split(';')[0] }),
              mime, durasi: total, ekstensi: mime.includes('mp4') ? 'mp4' : 'webm' };
   }
-  window.NHBrowserRender = { render, _gambarAdegan: gambarAdegan, _overlay: overlay, _muatGambar: muatGambar };
+  window.NHBrowserRender = { render, _gambarAdegan: gambarAdegan, _overlay: overlay, _muatGambar: muatGambar, _validasiTanda: validasiTanda, _cekPikselWajah: cekPikselWajah };
 })();
