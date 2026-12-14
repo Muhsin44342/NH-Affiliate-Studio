@@ -386,9 +386,39 @@
       window.NHHidupFX.elemenKategori(ctx, W, H, t, p, beat, kategori, amp || 0);
     if (['harga','podium','checklist'].includes(beat.beat)) elemenBeat(ctx, beat, fotoImg, p);
   }
+  function gambarSiklusAksi(ctx, beat, imgs, p, t, kategori, fotoImg, amp) {
+    const n = imgs.length;
+    const urut = [];
+    for (let i = 0; i < n; i++) urut.push(i);
+    for (let i = n - 2; i >= 1; i--) urut.push(i);
+    const fps = 8;
+    const fase = t * fps;
+    const langkah = Math.floor(fase);
+    const lokal = fase - langkah;
+    const kini = imgs[urut[langkah % urut.length]];
+    const berikut = imgs[urut[(langkah + 1) % urut.length]];
+    const crop = cropPose(beat, kini, 0.5, 1.06, 0.02);
+    ctx.drawImage(kini, crop.x, crop.y, crop.w, crop.h, 0, 0, W, H);
+    if (lokal > 0.65 && berikut !== kini) {
+      const a = (lokal - 0.65) / 0.35;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(W * 0.5, H * 0.66, W * 0.46, H * 0.24, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.globalAlpha = a;
+      const geser = (1 - a) * 10;
+      ctx.drawImage(berikut, crop.x, crop.y, crop.w, crop.h, geser, 0, W, H);
+      ctx.restore();
+    }
+    if (window.NHHidupFX)
+      window.NHHidupFX.elemenKategori(ctx, W, H, t, p, beat, kategori, amp || 0);
+    if (['harga','podium','checklist'].includes(beat.beat)) elemenBeat(ctx, beat, fotoImg, p);
+  }
   function gambarAdegan(ctx, beat, img, p, t, fotoImg, amp) {
     const kategori = beat._kategori || beat.kategoriProduk || 'umum';
-    if (Array.isArray(img) && img.length > 1) {
+    if (Array.isArray(img) && img.length > 2 && beat.siklusAksi) {
+      gambarSiklusAksi(ctx, beat, img, p, t, kategori, fotoImg, amp);
+    } else if (Array.isArray(img) && img.length > 1) {
       gambarUrutanAksi(ctx, beat, img, p, t, kategori, fotoImg, amp);
     } else if (img) {
       if (Array.isArray(img)) img = img[0];
