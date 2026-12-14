@@ -386,32 +386,54 @@
       window.NHHidupFX.elemenKategori(ctx, W, H, t, p, beat, kategori, amp || 0);
     if (['harga','podium','checklist'].includes(beat.beat)) elemenBeat(ctx, beat, fotoImg, p);
   }
+  const PERIODE_SIKLUS = { lambat: 1.6, normal: 1.3, cepat: 0.95 };
+  function posisiSiklus(t, kecepatan) {
+    const periode = PERIODE_SIKLUS[kecepatan] || 1.45;
+    const fase = ((t / periode) % 1 + 1) % 1;
+    const tri = fase < 0.5 ? fase * 2 : 2 - fase * 2;
+    const u = Math.min(1, Math.max(0, (tri - 0.14) / 0.72));
+    return u * u * u * (u * (u * 6 - 15) + 10); // smootherstep
+  }
+  let kanvasAksi = null;
   function gambarSiklusAksi(ctx, beat, imgs, p, t, kategori, fotoImg, amp) {
     const n = imgs.length;
-    const urut = [];
-    for (let i = 0; i < n; i++) urut.push(i);
-    for (let i = n - 2; i >= 1; i--) urut.push(i);
-    const fps = 8;
-    const fase = t * fps;
-    const langkah = Math.floor(fase);
-    const lokal = fase - langkah;
-    const kini = imgs[urut[langkah % urut.length]];
-    const berikut = imgs[urut[(langkah + 1) % urut.length]];
-    const crop = cropPose(beat, kini, 0.5, 1.06, 0.02);
-    ctx.drawImage(kini, crop.x, crop.y, crop.w, crop.h, 0, 0, W, H);
-    if (lokal > 0.65 && berikut !== kini) {
-      const a = (lokal - 0.65) / 0.35;
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(W * 0.5, H * 0.66, W * 0.46, H * 0.24, 0, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.globalAlpha = a;
-      const geser = (1 - a) * 10;
-      ctx.drawImage(berikut, crop.x, crop.y, crop.w, crop.h, geser, 0, W, H);
-      ctx.restore();
+    const dasar = imgs[Math.floor(n / 2)]; // frame tengah = kunci
+    const crop = cropPose(beat, dasar, 0.5, 1.06, 0.02); // tetap, tak berubah
+    ctx.drawImage(dasar, crop.x, crop.y, crop.w, crop.h, 0, 0, W, H);
+    const pos = posisiSiklus(t, beat.kecepatanAksi) * (n - 1);
+    const i = Math.min(n - 2, Math.floor(pos));
+    const frac = Math.min(1, Math.max(0, pos - i));
+    if (!kanvasAksi) {
+      kanvasAksi = document.createElement('canvas');
+      kanvasAksi.width = W; kanvasAksi.height = H;
     }
-    if (window.NHHidupFX)
-      window.NHHidupFX.elemenKategori(ctx, W, H, t, p, beat, kategori, amp || 0);
+    const kx = kanvasAksi.getContext('2d');
+    const lapisAksi = (img, alpha) => {
+      if (alpha <= 0.01) return;
+      kx.clearRect(0, 0, W, H);
+      kx.globalCompositeOperation = 'source-over';
+      kx.globalAlpha = 1;
+      const c = cropPose(beat, img, 0.5, 1.06, 0.02);
+      kx.drawImage(img, c.x, c.y, c.w, c.h, 0, 0, W, H);
+      kx.globalCompositeOperation = 'destination-in';
+      kx.save();
+      kx.translate(W * 0.5, H * 0.70);
+      kx.scale(1, 0.58);
+      const grad = kx.createRadialGradient(0, 0, W * 0.16, 0, 0, W * 0.44);
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(0.70, 'rgba(0,0,0,1)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      kx.fillStyle = grad;
+      kx.beginPath(); kx.arc(0, 0, W * 0.44, 0, Math.PI * 2); kx.fill();
+      kx.restore();
+      kx.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.drawImage(kanvasAksi, 0, 0);
+      ctx.restore();
+    };
+    lapisAksi(imgs[i], 1);
+    const blend = Math.min(1, Math.max(0, (frac - 0.38) / 0.24));
+    if (blend > 0.01) lapisAksi(imgs[i + 1], blend * blend * (3 - 2 * blend));
     if (['harga','podium','checklist'].includes(beat.beat)) elemenBeat(ctx, beat, fotoImg, p);
   }
   function gambarAdegan(ctx, beat, img, p, t, fotoImg, amp) {
@@ -472,7 +494,7 @@
       while (fs > 20 && ctx.measureText(pill).width > 520) { fs -= 2; ctx.font = 'bold ' + fs + 'px sans-serif'; }
       const pw = ctx.measureText(pill).width + 56;
       const pop = window.NHMotionFX ? window.NHMotionFX.pegas(Math.min(1, p * 3.2)) : 1;
-      const skalaPill = (0.55 + 0.45 * pop) * (1 + 0.012 * Math.sin((t || 0) * 3));
+      const skalaPill = 0.55 + 0.45 * pop; // tanpa denyut: label diam, anti kesan goyang
       ctx.save(); ctx.translate(W / 2, 138); ctx.scale(skalaPill, skalaPill);
       ctx.fillStyle = '#facc15'; rr(ctx, -pw / 2, -31, pw, 62, 31); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
@@ -599,7 +621,7 @@
     }
     if (window.NHMotionFX) await window.NHMotionFX.fontSiap();
     const imgs = await Promise.all(beats.map(async b => {
-      const urutan = (b.keyframes && b.keyframes.length > 1) ? b.keyframes.slice(0, 4)
+      const urutan = (b.keyframes && b.keyframes.length > 1) ? b.keyframes.slice(0, 6)
         : (b.img ? [b.img] : []);
       if (!urutan.length) return null;
       const termuat = (await Promise.all(urutan.map(src => muatGambar(src).catch(() => null)))).filter(Boolean);
@@ -698,5 +720,5 @@
     return { blob: new Blob(chunks, { type: mime.split(';')[0] }),
              mime, durasi: total, ekstensi: mime.includes('mp4') ? 'mp4' : 'webm' };
   }
-  window.NHBrowserRender = { render, _gambarAdegan: gambarAdegan, _overlay: overlay, _muatGambar: muatGambar, _validasiTanda: validasiTanda, _cekPikselWajah: cekPikselWajah, _subtitleRingkas: subtitleRingkas, _labelPenonton: LABEL, _gerbangAdeganProduk: gerbangAdeganProduk, _urutanKeyframe: urutanKeyframe };
+  window.NHBrowserRender = { render, _gambarAdegan: gambarAdegan, _overlay: overlay, _muatGambar: muatGambar, _validasiTanda: validasiTanda, _cekPikselWajah: cekPikselWajah, _subtitleRingkas: subtitleRingkas, _labelPenonton: LABEL, _gerbangAdeganProduk: gerbangAdeganProduk, _urutanKeyframe: urutanKeyframe, _posisiSiklus: posisiSiklus, _periodeSiklus: PERIODE_SIKLUS };
 })();
