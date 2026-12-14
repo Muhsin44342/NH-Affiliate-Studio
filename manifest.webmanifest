@@ -1,0 +1,17 @@
+{
+  "name": "NH Affiliate Studio",
+  "short_name": "NH Affiliate",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#07222e",
+  "theme_color": "#0a3c42",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

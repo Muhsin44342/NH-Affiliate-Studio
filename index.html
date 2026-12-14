@@ -1,0 +1,491 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NH Affiliate Studio v2</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a3c42"><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#07222e;color:#fff8eb}header{padding:20px;background:linear-gradient(135deg,#0a3c42,#07222e)}h1{margin:0;font-size:28px}header p{margin:6px 0 0;color:#bedcd8;line-height:1.45}.badge{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:999px;background:#14b8a633;border:1px solid #14b8a6;font-size:13px}main{max-width:900px;margin:auto;padding:16px;display:grid;gap:16px}.card{background:#0d3a44;border:1px solid #ffffff22;border-radius:18px;padding:18px}.card h2{margin-top:0}label{display:block;margin:12px 0 6px;font-weight:600}input,select,textarea{width:100%;padding:13px;border-radius:12px;border:1px solid #ffffff33;background:#07222e;color:#fff;font-size:16px}input[type=color]{height:52px;padding:6px}textarea{min-height:64px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.row{grid-template-columns:1fr}}.seg{display:flex;gap:10px;flex-wrap:wrap}.seg button{flex:1 1 42%;padding:14px;border-radius:14px;border:2px solid #ffffff33;background:#07222e;color:#fff;font-size:16px;cursor:pointer;text-align:left}.seg button.on{border-color:#ff8c28;background:#ff8c2833}.seg button small{display:block;color:#bedcd8;margin-top:4px;line-height:1.35}.models{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}@media(max-width:640px){.models{grid-template-columns:repeat(2,1fr)}}.model{border:2px solid #ffffff33;border-radius:16px;background:#f6eee2;color:#18262e;padding:8px;cursor:pointer;text-align:center}.model.on{border-color:#ff8c28;box-shadow:0 0 0 3px #ff8c2855}.model img{width:100%;height:220px;object-fit:cover;border-radius:12px}.model b{display:block;font-size:15px;margin-top:4px}.model small{color:#5b6b72}.big{width:100%;padding:17px;border:0;border-radius:16px;background:#ff8c28;color:#fff;font-size:19px;font-weight:700;cursor:pointer}.big:disabled{opacity:.5}.ghost{background:#14b8a6}video{width:100%;max-width:360px;border-radius:16px;display:block;margin:auto}img.sheet{width:100%;border-radius:12px}pre{white-space:pre-wrap;background:#07222e;padding:14px;border-radius:12px;font-size:14px}a.dl{display:inline-block;margin:6px 6px 0 0;padding:12px 16px;background:#14b8a6;color:#fff;border-radius:12px;text-decoration:none;font-weight:600}small{color:#bedcd8}.scene{border-top:1px solid #ffffff22;padding-top:8px}.note{background:#ff8c2822;border:1px solid #ff8c2866;border-radius:12px;padding:12px;line-height:1.5}.hist div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #ffffff1c;flex-wrap:wrap}.hist a{color:#5eead4}.draf{background:#07222e;border:1px solid #ffffff2a;border-radius:14px;padding:14px;margin:12px 0}.draf label{margin:0 0 8px;font-size:17px}.draf input[type=checkbox]{width:28px;height:28px;vertical-align:-7px;margin-right:10px}.badgeJelas{background:#14532d;border:1px solid #22c55e;color:#bbf7d0}.badgeRagu{background:#713f12;border:1px solid #f59e0b;color:#fde68a}.badgeTidak{background:#4c0519;border:1px solid #f43f5e;color:#fecdd3}.stempel{display:inline-block;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:700;margin-left:8px}</style></head><body><header><h1>🛍️ NH Affiliate Studio v2</h1><p>Aplikasi affiliate fokus ala ClipMaster: <b>1 Produk → 2 Model Orang &amp; Gaya → 3 Suara TTS Piper &amp; Subtitle → 4 Render &amp; QC</b>.
+Gratis &amp; lokal (Piper + FFmpeg), disclosure afiliasi otomatis di awal caption.</p><span class="badge" id="modeBadge">Mendeteksi mode…</span><span class="badge">⚡ Mode Hemat Kuota: AKTIF — semua lokal, tanpa API berbayar</span></header><main><section class="card"><h2>1. Produk</h2><div class="note"><b>🔗 Impor dari Link Toko (prototipe)</b><br>
+Tempel link produk/affiliate — sistem mengambil metadata publik toko
+(nama, harga, foto, deskripsi bila terbaca), lalu <b>kamu periksa &amp;
+setujui tiap field</b> sebelum dipakai jadi klaim video. Field yang tidak
+terbaca ditandai "tidak ditemukan" dan tidak dikarang. Harga selalu
+dengan tanggal cek. Mode Pages statis kena CORS untuk halaman toko,
+jadi impor link penuh butuh server pendamping; di Pages pakai tempel
+teks/screenshot + isian manual terpandu.
+<label>Link toko / affiliate</label><input id="imporUrl" placeholder="https://s.shopee.co.id/..."><button class="big ghost" id="btnImporLink" type="button">⬇️ Impor dari Link (perlu server)</button><label>Cadangan akurat: tempel teks deskripsi produk dari listing</label><textarea id="imporTeks" rows="4" placeholder="Tempel nama, harga, varian, deskripsi dari halaman produk…"></textarea><button class="big ghost" id="btnImporTeks" type="button">📋 Isi dari Teks Tempelan</button><label>📸 Impor dari Screenshot Listing (OCR lokal di server, gratis)</label><p><small>Upload screenshot halaman produk dari toko. Mesin membaca nama, harga, varian, dan fakta yang terlihat menjadi <b>draf</b> — tiap kolom ditandai <b>jelas / ⚠️ ragu / tidak terbaca</b> dan wajib kamu periksa + konfirmasi sebelum dipakai. Yang belum dikonfirmasi tidak masuk naskah, kartu harga, atau podium. Di mode Pages statis OCR tidak berjalan (butuh server); di sana isi manual dari screenshot.</small></p><input type="file" id="imporShot" accept="image/*"><img id="imporShotImg" class="sheet" style="display:none"><button class="big" id="btnImporShot" type="button">📸 Baca Screenshot Jadi Draf Produk</button><div id="imporHasil"></div></div><label>Nama produk</label><input id="nama" value=""><div class="row"><div><label>Harga</label><input id="harga" value=""></div><div><label>Harga coret (opsional)</label><input id="coret" value=""></div></div><div class="row"><div><label>Tanggal cek harga</label><input id="tanggal" value=""></div><div><label>Link affiliate</label><input id="link" value=""></div></div><label><input type="checkbox" id="contoh" style="width:auto"> Ini produk contoh (demo, bukan listing asli)</label><label>Foto produk (dari listing penjual; warna tidak difilter)</label><input type="file" id="foto" accept="image/*"><div class="row"><div><label>Kategori produk (menentukan situasi cerita)</label><select id="kategori"><option value="fashion">Fashion</option><option value="kecantikan">Kecantikan</option><option value="perawatan">Perawatan diri (deodoran dsb.)</option><option value="dapur">Dapur / rumah tangga</option><option value="elektronik">Elektronik / gadget</option><option value="kesehatan">Kesehatan ringan (tanpa klaim medis)</option><option value="umum">Umum</option></select></div><div><label>Target pemakai (menentukan tokoh kartun)</label><select id="target"><option value="perempuan-hijab">Perempuan berhijab</option><option value="ibu">Ibu rumah tangga</option><option value="perempuan">Perempuan aktif</option><option value="laki-laki">Laki-laki</option><option value="anak-kantoran">Anak kantoran</option></select></div></div><div class="row"><div><label>Platform tujuan (menentukan CTA)</label><select id="platform"><option value="shopee">Shopee — link di caption</option><option value="tiktok">TikTok — keranjang kuning</option><option value="bio">Link di bio</option></select></div><div><label>Masalah yang diselesaikan</label><input id="masalah" value=""></div></div><label>Fakta terverifikasi dari listing (satu per baris — hanya ini yang diklaim)</label><textarea id="fakta" rows="4"></textarea><label>Varian / pilihan (pisahkan koma — 3 pertama tampil di podium 1-2-3, sisanya "+ varian lainnya")</label><input id="varian" value=""><label>Hook pembuka (kosongkan = otomatis dari masalah)</label><input id="hook" placeholder="Otomatis: Besok ada acara, tapi bingung pakai baju apa?!"><button class="big ghost" id="btnHook" type="button">💡 Lihat 3 Pilihan Hook Otomatis</button><div id="hookOptions"></div><label>CTA penutup (kosongkan = otomatis sesuai platform)</label><input id="cta" placeholder="Otomatis sesuai platform tujuan"><label>Catatan caption (opsional)</label><input id="catatan" value=""><label>Hashtag</label><input id="hashtags" value=""><h3>Tiga fitur utama (judul • chip • narasi)</h3><div id="fitur"></div></section><section class="card"><h2>2. Model Orang &amp; Gaya</h2><label>Sudut jualan</label><div class="seg" id="sudut"><button data-v="masalah-solusi" class="on">Masalah–Solusi</button><button data-v="demo-fitur">Demo Fitur</button><button data-v="perbandingan">Perbandingan</button></div><label>Mode presenter (orang asli)</label><div class="seg" id="presenter"><button data-v="5" class="on">A. Model Orang Stok ⭐<small>Orang asli benar-benar bergerak (footage berlisensi Pexels). Ganti model = ganti klip di bawah.</small></button><button data-v="3">B. Talking Head Sendiri<small>Upload video kamu/orang berizin bicara. Paling realistis, mulut alami dari rekaman.</small></button><button data-v="1">C. Produk + Voiceover<small>Foto produk jadi bintang, tanpa orang.</small></button><button data-v="4">D. Presenter Foto<small>Foto model sendiri, gerak paralaks halus. Tanpa mulut palsu.</small></button><button data-v="6">E. Kartun Cerita Masalah–Solusi 🎬 <small>Karakter anime bawaan</small><small>Cerita animasi sprite anime detail: tokoh berjalan frame-by-frame dengan gestur harian natural (lihat ponsel, pegang gantungan baju, bawa tas/paket) → teman membawa solusi → foto produk asli tampil besar. Subtitle frasa kapital di bawah, kata aktif berkotak merah, musik + SFX, podium 3 pilihan varian. Lembar pose karakter dibuat AI sekali oleh Muse menjadi aset bawaan; setiap render video dikerjakan NH Affiliate sendiri oleh kode (pose, latar, inset, podium, subtitle, musik/SFX, Piper, FFmpeg) tanpa panggilan AI dan tanpa kuota per render.</small></button></div><div id="karakterBox" style="display:none"><label>Karakter anime bawaan (perpustakaan)</label><div class="row"><div><label>Tokoh utama</label><select id="karakterUtama"><option value="">Otomatis sesuai target pemakai</option></select></div><div><label>Tokoh teman</label><select id="karakterTeman"><option value="">Otomatis pasangan bawaan</option></select></div></div><label style="font-weight:400"><input type="checkbox" id="adaptasiWarna" checked style="width:auto"> Adaptasi warna pakaian mengikuti tema kategori produk (pewarnaan ulang kode, tanpa AI)</label><p class="note">ℹ️ Aplikasi memilih pasangan karakter dari target pemakai, pose per adegan, dan latar/properti/inset/palet mengikuti tema produk. Karakter tidak bisa menggambar ulang dirinya jadi profesi/pakaian baru sendiri — untuk itu tambahkan lembar pose varian baru di bawah. Hook, naskah, dan CTA dibuat mandiri oleh kode aplikasi, tanpa AI dan tanpa kuota.</p><div id="adeganAiBox"><label>Mode visual adegan (kartun cerita)</label><div class="seg" id="modeVisual"><button data-v="kartun" class="on">Kartun Kode<small>Sprite + latar digambar kode aplikasi, mandiri tanpa AI.</small></button><button data-v="adegan_ai">🖼️ Adegan Gambar AI ⭐<small>Aplikasi membuat gambar adegan baru sendiri per beat (Pollinations gratis tanpa kartu, ±1 gambar/45 detik, atau kunci milikmu): tokoh sama (character lock), anatomi benar, dihidupkan gerakan kamera + busa/kilau + subtitle. Beat tanpa gambar = kartun kode berlabel cadangan.</small></button></div><div id="gambarAiDetail" style="display:none"><label>Paket gambar bawaan contoh</label><select id="paketGambarAi"><option value="sari">Sari dapur (5 gambar AI: hook, situasi, akibat, demo, pede/CTA)</option><option value="">Tanpa paket — hanya unggahan saya</option></select><div id="paketThumb" style="display:flex;gap:6px;margin:8px 0"></div><h3>📤 Upload Gambar Mandiri — NH Affiliate yang Merakit</h3><p class="note"><b>Langkah 1:</b> ketuk tombol di bawah, pilih <b>banyak gambar sekaligus</b> dari galeri tablet (JPG/PNG/WebP, maks 12 MB per gambar). <b>Langkah 2:</b> gambar otomatis berurutan ke beat hook → situasi → akibat → solusi → checklist → podium → demo → pede → harga → cta; urutan bisa digeser ▲▼ dan beat tiap gambar bisa diubah manual. <b>Langkah 3:</b> pilih sumber gambar untuk label jujur, ketuk thumbnail untuk menentukan titik fokus (wajah/produk yang tidak boleh terpotong crop 9:16). <b>Langkah 4:</b> render — NH Affiliate merakitnya: gerakan kamera terarah + label + subtitle kata aktif = narasi + suara Piper/sendiri; beat tanpa gambar memakai kartun kode berlabel cadangan. Gambar vertikal 9:16 tanpa teks paling bagus; rasio lain di-crop aman mengikuti titik fokusmu.</p><label class="big" style="display:block;text-align:center;cursor:pointer" for="uploadMandiri">📤 Pilih Gambar dari Galeri (bisa banyak sekaligus)</label><input type="file" id="uploadMandiri" accept="image/jpeg,image/png,image/webp" multiple style="display:none"><p class="note" id="uploadMandiriStatus">Belum ada gambar unggahan mandiri. Di mode Pages statis: upload + pratinjau + atur urutan bisa di browser ini; render video penuh tetap butuh server pendamping.</p><div id="gambarAiUploads"></div><h3>🎬 Mesin Render Browser Mandiri (tanpa server)</h3><p class="note">Render video <b>langsung di browser tablet ini</b> (Canvas + MediaRecorder 720×1280): gambar unggahan/generator dihidupkan gerakan kamera + label + subtitle kata aktif. Audio memakai <b>suara sendirimu</b> (unggahan/rekaman di langkah 3) bila ada; TTS browser tidak bisa direkam dengan andal, jadi tanpa suara sendiri hasil browser tanpa narasi suara (subtitle tetap = narasi). Untuk narasi Piper + QC penuh pakai render server/server pendamping.</p><button class="big" id="btnRenderBrowser" type="button">🎬 Render di Browser Ini (Mandiri)</button><div id="hasilBrowser"></div><h3>🖥️ Server Pendamping (opsional)</h3><p class="note">Bila kamu deploy server pendamping NH Affiliate sendiri (Piper + FFmpeg + OCR, berkode akses), tempel URL-nya di sini. Mode aktif tampil jujur di bawah; aplikasi memilih Browser Mandiri bila server tidak terjangkau.</p><label>URL server pendamping</label><input id="serverPendamping" placeholder="https://server-pendampingmu.example" autocomplete="off"><button class="big ghost" id="btnCekServer" type="button">Cek Server Pendamping</button><p class="note" id="modeAktif">Mode aktif: memeriksa…</p><h3>✨ Buat Gambar Baru Otomatis (aplikasi jalan sendiri)</h3><p class="note">Aplikasi menyusun prompt dari beat + character lock tokoh + kategori produk, lalu membuat gambar baru lewat <b>Pollinations gratis tanpa kartu</b> (limit ±1 gambar/45 detik per IP — antrean otomatis, hasil di-cache). Kualitas jujur: mendekati gaya anime Sari, tetapi kemiripan tokoh antar-beat tidak seketat gambar buatan Muse; periksa tiap hasil, ketuk <b>Buat Ulang</b> (seed baru) bila anatomi/warna meleset. Gagal = beat memakai kartun kode berlabel cadangan.</p><label>Tokoh (character lock)</label><select id="genTokoh"><option value="sari">Sari — hijab pink, gaun ungu</option><option value="budi">Budi — kemeja teal</option><option value="perempuan">Perempuan — gaun mustard</option></select><button class="big" id="btnGenSemua" type="button">✨ Buat Gambar Baru Semua Beat</button><div id="genGrid"></div><details><summary><b>🔑 Kunci API milikmu (opsional, limit lebih longgar)</b></summary><p><small>Buat dan masukkan sendiri kuncimu di sini — jangan pernah kirim lewat chat. Kunci hanya dipakai dari perangkat ini untuk permintaanmu, tidak disimpan di server aplikasi. Pollinations: kunci gratis di enter.pollinations.ai. Gemini/HuggingFace: kuota/kredit akunmu sendiri, tier gratis gambar tidak dijanjikan.</small></p><label>Kunci Pollinations</label><input type="password" id="kunciPollinations" autocomplete="off" placeholder="opsional"><label>Kunci Gemini</label><input type="password" id="kunciGemini" autocomplete="off" placeholder="opsional"><label>Token HuggingFace</label><input type="password" id="kunciHF" autocomplete="off" placeholder="opsional"></details><p class="note" id="genModeNote"></p></div></div><details><summary><b>➕ Tambah Karakter ke Perpustakaan</b></summary><p><small>Panduan format lembar pose: gambar grid <b>4 kolom × 2 baris</b>, latar putih/polos, tanpa teks, satu tokoh sama di semua pose, urutan: netral, panik, berpikir, menunjuk / berjalan, tepuk, jempol, melambai. Karakter impor tanpa siklus jalan 8 frame memakai gerak fallback pose berjalan (label jujur); karakter bawaan berjalan frame-by-frame. Atau upload satu PNG transparan untuk satu pose. Maks 12 MB. ⚠️ Pastikan kamu punya hak memakai karakter yang diupload (gambar buatanmu/berizin) — jangan memakai karakter berhak cipta orang lain untuk jualan.</small></p><button class="big ghost" id="btnTemplatePose" type="button">⬇ Unduh Contoh/Template Grid Pose</button><div class="row"><div><label>Nama karakter</label><input id="karNama" placeholder="mis. Rina"></div><div><label>Label peran</label><input id="karPeran" placeholder="mis. IBU MUDA"></div></div><label>Target pemakai karakter</label><select id="karTarget"><option value="perempuan-hijab">Perempuan berhijab</option><option value="perempuan">Perempuan</option><option value="laki-laki">Laki-laki</option><option value="umum">Umum</option></select><label>File lembar pose / PNG transparan</label><input type="file" id="karFile" accept="image/*"><button class="big" id="btnImporKarakter" type="button">Impor Karakter</button><div id="karHasil"></div><div id="karPreview" style="display:none"><p><small>Pratinjau pose (cek tepi di latar terang &amp; gelap):</small></p><div style="display:flex;gap:8px"><div style="flex:1;background:#f5eee0;border-radius:12px;text-align:center"><img id="karPrevTerang" style="max-height:220px"></div><div style="flex:1;background:#26303c;border-radius:12px;text-align:center"><img id="karPrevGelap" style="max-height:220px"></div></div></div><p><small>Di mode Pages (tanpa server), karakter impor tersimpan di penyimpanan browser perangkat ini dan siap dipakai saat server pendamping/mesin browser aktif; karakter bawaan selalu tersedia.</small></p></details></div><div id="modelBox"><label>Pilih model orang (bisa diganti kapan saja — render ulang, produk &amp; naskah tetap)</label><div class="models" id="models"><small>Memuat model orang…</small></div><p class="note">ℹ️ Model stok adalah <b>presenter</b>, bukan pemakai/endorser produk. Produk asli tampil besar di sampingnya, dan caption menyatakannya terus terang. Lisensi Pexels: boleh untuk komersial/affiliate tanpa atribusi wajib; kreator tetap dicatat di laporan QC.</p><details><summary><small>Opsi cadangan tersembunyi: animasi 2D lama (bukan orang)</small></summary><div class="seg" style="margin-top:8px"><button data-v="2" id="btnKartun">Pakai Animasi 2D (cadangan)<small>Hanya bila footage orang tidak cocok. Bukan pilihan utama.</small></button></div><div class="row"><div><label>Warna pakaian animasi</label><input type="color" id="warnaPakaian" value="#b04048"></div><div><label>Warna hijab / rambut / aksen</label><input type="color" id="warnaAksen" value="#f5e6d2"></div></div></details></div><div id="talkingBox" style="display:none"><label>Video talking head kamu (orang asli bicara)</label><input type="file" id="talking" accept="video/*"><p><small>Audio bawaan video dipakai agar gerakan mulut tetap cocok. Naskah di langkah 3 harus sama dengan yang kamu ucapkan.</small></p><div class="note"><b>Panduan rekam dari tablet:</b><ol style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>Buat naskah dulu di langkah 3, lalu baca teleprompter di bawah ini.</li><li>Posisikan tablet tegak (9:16), kamera sejajar mata, cahaya dari depan wajah.</li><li>Rekam di ruangan tenang, bicara persis naskah, beri jeda 1 detik antar-adegan.</li><li>Upload hasil rekaman di atas — aplikasi menambah hook, kartu produk, harga &amp; subtitle.</li></ol></div><label>Teleprompter naskah</label><div id="teleprompter" style="background:#000;color:#fff;font-size:26px;line-height:1.55;padding:20px;border-radius:16px;min-height:140px">Buat naskah di langkah 3 dulu, teksnya muncul besar di sini untuk dibaca saat merekam.</div></div><div id="fotoModelBox" style="display:none"><label>Foto model presenter</label><input type="file" id="fotoModel" accept="image/*"><p class="note">⚠️ Gunakan hanya foto orang yang memberi izin dipakai untuk promosi affiliate. Foto tidak dibuat seolah bicara.</p></div><label>Tema latar adegan</label><select id="tema"><option value="krem">Krem elegan</option><option value="teal">Teal gelap</option><option value="pink">Pink lembut</option><option value="biru">Biru muda</option><option value="hijau">Hijau segar</option></select><p class="note">Catatan jujur: model orang stok benar-benar bergerak, tetapi tidak bicara ke kamera — suara Piper adalah voiceover, jadi tidak ada lip-sync palsu. Foto orang yang dibuat bicara (lip-sync AI lokal) butuh GPU dan lisensinya bermasalah untuk affiliate, jadi belum dipakai; jalur bicara asli adalah mode B (rekaman sendiri).</p></section><section class="card"><h2>3. Narasi &amp; Suara</h2><label>Mode narasi</label><div class="seg" id="narasiMode"><button data-v="otomatis" class="on">Otomatis<small>Hook &amp; naskah dibuat mesin dari data produk, suara Piper lokal.</small></button><button data-v="manual">Manual teks<small>Tulis narasi sendiri; mesin memahami isi &amp; prompt-nya jadi storyboard adegan.</small></button><button data-v="suara">Suara sendiri<small>Upload atau rekam suara; teks acuan subtitle boleh diisi atau ditranskrip Whisper lokal.</small></button></div><div id="manualBox" style="display:none"><label>Narasi manual (satu baris = satu adegan, atau teks utuh dipisah kalimat)</label><textarea id="narasiManual" rows="9" placeholder="Contoh:&#10;Ketiak basah pas lagi penting?! Rapat dekat, keringat duluan!&#10;Kencan di kafe sama pasangan, takut bau badan, malu!&#10;Eits, tenang! Ini [nama produk], solusinya!&#10;Kata listingnya: klaim hingga 72 jam, 0% alkohol.&#10;Oles pagi hari, berangkat pede!&#10;Sekarang kencan tetap segar, berani dekat!&#10;Harganya cuma RpXX.XXX aja, dicek hari ini bisa berubah.&#10;Buruan cek link di bawah!&#10;&#10;Boleh juga pakai label: [hook] ... [kencan] ... [harga] ... [cta] ..."></textarea><button class="big" id="btnPahami" type="button">🧠 Pahami Narasi &amp; Buat Storyboard</button><div id="pemahaman"></div></div><div id="suaraBox" style="display:none"><label>File rekaman suara (mp3/wav/m4a)</label><input type="file" id="suara" accept="audio/*"><button class="big ghost" id="btnRekam" type="button">🎙️ Rekam dari Mikrofon</button><p class="note" id="rekamStatus">Atau rekam langsung dari mikrofon tablet. Isi juga narasi manual di mode Manual sebagai acuan subtitle bila mau persis; bila kosong, subtitle ditranskrip Whisper lokal.</p></div><label>Gaya bicara Piper (kecepatan saja, mode suara tetap)</label><select id="gayaSuara"><option value="normal">Normal</option><option value="semangat">Semangat (sedikit lebih cepat)</option><option value="santai">Santai (sedikit lebih lambat)</option></select><label>Gaya subtitle (ala ClipMaster)</label><select id="gayaSubtitle"><option value="klasik">Klasik Putih (pita gelap)</option><option value="karaoke">Karaoke (kata menyala mengikuti bicara)</option><option value="kuning-tebal">Kuning Tebal</option><option value="minimal">Minimal (kecil, bayangan)</option><option value="kartun-besar">Kartun Besar (kapital + sorot kata kunci, otomatis di gaya E)</option></select><h3>Naskah (bisa diedit)</h3><button class="big ghost" id="btnScript">Buat Naskah Otomatis</button><div id="scenes"><p><small>Naskah dibuat dari data produk, tanpa klaim palsu; harga selalu dengan tanggal cek. Subtitle = narasi persis.</small></p></div></section><section class="card"><h2>3b. Gaya Referensi (opsional)</h2><p class="note">Upload video/gambar referensi, ketuk <b>Analisis Gaya</b>: mesin lokal mengukur palet warna, ritme potongan, zona label/subtitle, dan komposisi, lalu menerapkannya ke video produkmu (warna pill, kata aktif subtitle, tint latar). <b>Batas:</b> meniru gaya/struktur/ritme boleh; menyalin karakter, naskah, ilustrasi, watermark, atau identitas kreator referensi tidak boleh — tokoh, maskot, naskah, dan produk tetap orisinal milikmu.</p><label>Video/gambar referensi (mp4/jpg/png)</label><input type="file" id="gayaRef" accept="video/*,image/*"><button class="big ghost" id="btnGaya" type="button">🎨 Analisis Gaya</button><label>Preset gaya</label><select id="gayaPreset"><option value="">— tanpa profil gaya (bawaan aplikasi) —</option></select><div id="profilGaya"></div><label>Kekuatan gaya (ringan – kuat)</label><input type="range" id="gayaKuat" min="0" max="100" value="80"><button class="big ghost" id="btnSimpanPreset" type="button">💾 Simpan Profil Ini sebagai Preset</button></section><section class="card"><h2>4. Render &amp; QC</h2><button class="big" id="btnRender">🎬 Render Video 9:16 + QC Frame Ketat</button><p id="status"></p><div id="hasil"></div><h3>Riwayat proyek</h3><div class="hist" id="history"><small>Memuat…</small></div></section></main><script src="browser-render.js"></script><script>const $=id=>document.getElementById(id);
+const fiturAwal=[{judul:'',chip:'',narasi:''},{judul:'',chip:'',narasi:''},{judul:'',chip:'',narasi:''}];
+$('fitur').innerHTML=fiturAwal.map((f,i)=>`<div class="scene"><label>Fitur ${i+1}</label><input id="fj${i}" value="${f.judul}"><input id="fc${i}" value="${f.chip}" style="margin-top:6px"><textarea id="fn${i}" style="margin-top:6px">${f.narasi}</textarea></div>`).join('');
+let profilGayaAktif=null;
+let sudut='masalah-solusi',presenter=5,model='hijab',stockModel='hijab-rak',suaraMode='piper',narasiMode='otomatis',scenes=null;
+const files={};
+fetch('api/presenters').then(r=>r.json()).then(meta=>{
+$('models').innerHTML=meta.models.map(m=>
+`<div class="model ${m.id===stockModel?'on':''}" data-model="${m.id}"><img src="api/presenter-thumb?model=${m.id}" alt="${m.nama}"><b>${m.nama}</b><small>${m.desc}<br>🎥 ${m.kreator} • Pexels • ${m.durasi} dtk</small></div>`).join('');
+}).catch(()=>{$('models').innerHTML='<small>Model orang tidak terbaca dari server.</small>';});
+$('models').addEventListener('click',e=>{const el=e.target.closest('.model');if(!el)return;
+stockModel=el.dataset.model;presenter=5;
+[...$('presenter').children].forEach(x=>x.classList.toggle('on',x.dataset.v==='5'));
+[...$('models').children].forEach(x=>x.classList.toggle('on',x===el));});
+$('btnKartun').onclick=()=>{presenter=2;$('karakterBox').style.display='';
+[...$('presenter').children].forEach(x=>x.classList.remove('on'));
+$('status').textContent='Mode cadangan animasi 2D dipilih (bukan orang).';};
+function seg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+[...$(id).children].forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b.dataset.v);});}
+seg('sudut',v=>sudut=v);
+let modeVisual='kartun';const gambarAiFiles={};const gambarAiMeta={};
+const BEAT_AI=['hook','situasi','akibat','solusi','checklist','podium','demo','pede','harga','cta'];
+const BEAT_LABEL={hook:'Hook (pembuka)',situasi:'Situasi (masalah)',akibat:'Akibat',solusi:'Solusi',checklist:'Checklist klaim',podium:'Podium varian',demo:'Demo pakai',pede:'Pede (hasil)',harga:'Harga',cta:'CTA (penutup)'};
+const unggahan=[]; // {id,nama,dataUrl,beat,sumber,fx,fy,info,peringatan}
+let unggahanSeq=0;
+function sinkronUnggahan(){
+for(const b of BEAT_AI){const u=unggahan.find(x=>x.beat===b);
+if(u){gambarAiFiles[b]=u.dataUrl;
+gambarAiMeta[b]={sumber:u.sumber,fokus_x:u.fx,fokus_y:u.fy,nama_file:u.nama};}
+else if(gambarAiMeta[b]&&gambarAiMeta[b].nama_file){delete gambarAiFiles[b];delete gambarAiMeta[b];}}
+$('uploadMandiriStatus').textContent=unggahan.length
+?('✅ '+unggahan.length+' gambar unggahan mandiri siap dirakit NH Affiliate: '
++unggahan.map(u=>u.beat).join(' → ')+'. Beat tanpa gambar = kartun kode berlabel cadangan.')
+:'Belum ada gambar unggahan mandiri. Di mode Pages statis: upload + pratinjau + atur urutan bisa di browser ini; render video penuh tetap butuh server pendamping.';
+}
+function gambarUlangUnggahan(){
+const box=$('gambarAiUploads');box.innerHTML='';
+unggahan.forEach((u,i)=>{
+const card=document.createElement('div');
+card.style.cssText='display:flex;gap:10px;align-items:flex-start;border:1px solid #ddd;border-radius:12px;padding:10px;margin:8px 0;background:#fff';
+const wrap=document.createElement('div');wrap.style.cssText='position:relative;flex:0 0 81px;cursor:crosshair';
+wrap.title='Ketuk untuk titik fokus crop 9:16';
+const img=document.createElement('img');img.src=u.dataUrl;
+img.style.cssText='width:81px;height:144px;object-fit:cover;border-radius:8px;display:block';
+const dot=document.createElement('div');
+dot.style.cssText='position:absolute;width:16px;height:16px;border:3px solid #e11d48;border-radius:50%;background:rgba(255,255,255,.6);transform:translate(-50%,-50%);pointer-events:none;left:'+(u.fx*100)+'%;top:'+(u.fy*100)+'%';
+wrap.append(img,dot);
+wrap.onclick=e=>{const r=wrap.getBoundingClientRect();
+u.fx=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
+u.fy=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));
+gambarUlangUnggahan();sinkronUnggahan();
+$('status').textContent='🎯 Titik fokus '+u.nama+' diatur — crop 9:16 menjaga titik itu.';};
+const body=document.createElement('div');body.style.flex='1';
+body.innerHTML='<b>'+(i+1)+'. '+u.nama+'</b><br><small>'+u.info+'</small>'
++(u.peringatan?'<br><small style="color:#b45309">⚠️ '+u.peringatan+'</small>':'')
++'<br><small>Titik fokus crop: '+Math.round(u.fx*100)+'%, '+Math.round(u.fy*100)+'% (ketuk thumbnail untuk mengubah)</small>';
+const selBeat=document.createElement('select');
+selBeat.innerHTML=BEAT_AI.map(b=>'<option value="'+b+'"'+(b===u.beat?' selected':'')+'>Beat: '+BEAT_LABEL[b]+'</option>').join('');
+selBeat.onchange=()=>{u.beat=selBeat.value;sinkronUnggahan();gambarUlangUnggahan();};
+const selSumber=document.createElement('select');
+selSumber.innerHTML=[['sendiri','Sumber: buatan saya sendiri'],['muse','Sumber: dibuat bersama Muse'],['lainnya','Sumber: lainnya (saya berizin memakai)']]
+.map(([v,t])=>'<option value="'+v+'"'+(v===u.sumber?' selected':'')+'>'+t+'</option>').join('');
+selSumber.onchange=()=>{u.sumber=selSumber.value;sinkronUnggahan();};
+const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
+const mk=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent=t;b.onclick=fn;return b;};
+row.append(
+mk('▲ Naik',()=>{if(i>0){[unggahan[i-1],unggahan[i]]=[unggahan[i],unggahan[i-1]];
+unggahan.forEach((x,j)=>{if(BEAT_AI[j])x.beat=BEAT_AI[j];});gambarUlangUnggahan();sinkronUnggahan();}}),
+mk('▼ Turun',()=>{if(i<unggahan.length-1){[unggahan[i+1],unggahan[i]]=[unggahan[i],unggahan[i+1]];
+unggahan.forEach((x,j)=>{if(BEAT_AI[j])x.beat=BEAT_AI[j];});gambarUlangUnggahan();sinkronUnggahan();}}),
+mk('🔁 Ganti gambar',()=>{const inp=document.createElement('input');inp.type='file';
+inp.accept='image/jpeg,image/png,image/webp';
+inp.onchange=()=>{if(inp.files[0])bacaGambarUnggahan(inp.files[0],u);};inp.click();}),
+mk('🗑 Hapus',()=>{unggahan.splice(i,1);gambarUlangUnggahan();sinkronUnggahan();}));
+body.append(selBeat,selSumber,row);card.append(wrap,body);box.append(card);});
+sinkronUnggahan();
+}
+function bacaGambarUnggahan(f,ganti){
+const ok=['image/jpeg','image/png','image/webp'].includes(f.type);
+if(!ok){$('status').textContent='⚠️ '+f.name+' ditolak: format harus JPG/PNG/WebP.';return;}
+if(f.size>12*1024*1024){$('status').textContent='⚠️ '+f.name+' ditolak: lebih dari 12 MB.';return;}
+const r=new FileReader();
+r.onload=()=>{const im=new Image();
+im.onload=()=>{const rasio=im.naturalWidth/im.naturalHeight;
+const peringatan=im.naturalWidth<540?'lebar di bawah 540px, hasil bisa kurang tajam'
+:(Math.abs(rasio-9/16)>0.08?'rasio bukan 9:16 — di-crop aman mengikuti titik fokus':'');
+const data={nama:f.name,dataUrl:r.result,
+info:im.naturalWidth+'×'+im.naturalHeight+' • '+(f.size/1048576).toFixed(1)+' MB • '+f.type.split('/')[1].toUpperCase(),
+peringatan};
+if(ganti){Object.assign(ganti,data);}
+else{const beat=BEAT_AI[Math.min(unggahan.length,BEAT_AI.length-1)];
+unggahan.push({id:++unggahanSeq,beat,sumber:'sendiri',fx:0.5,fy:0.42,...data});}
+gambarUlangUnggahan();
+$('status').textContent='📤 '+f.name+' masuk antrean rakit NH Affiliate.';};
+im.onerror=()=>{$('status').textContent='⚠️ '+f.name+' tidak terbaca sebagai gambar.';};
+im.src=r.result;};
+r.readAsDataURL(f);
+}
+$('uploadMandiri').onchange=e=>{[...e.target.files].forEach(f=>bacaGambarUnggahan(f,null));e.target.value='';};
+function apiBase(){const u=($('serverPendamping').value||'').trim().replace(/\/+$/,'');
+return u?u+'/':'';}
+function perbaruiModeAktif(teks){$('modeAktif').textContent='Mode aktif: '+teks;}
+$('serverPendamping').value=localStorage.getItem('nh-server-pendamping')||'';
+$('serverPendamping').onchange=()=>localStorage.setItem('nh-server-pendamping',$('serverPendamping').value.trim());
+perbaruiModeAktif(location.hostname.endsWith('github.io')||location.protocol==='file:'
+?'Pages + Browser Mandiri (render di tablet; server pendamping opsional untuk Piper/QC penuh)'
+:'Server lokal aplikasi (render penuh) + Browser Mandiri tersedia');
+$('btnCekServer').onclick=async()=>{const u=apiBase();
+if(!u){perbaruiModeAktif('Browser Mandiri (belum ada URL server pendamping)');return;}
+try{const r=await fetch(u+'api/health');const j=await r.json();
+perbaruiModeAktif(j.ok?'Server Pendamping terjangkau ('+u+') — render penuh Piper/FFmpeg/QC tersedia'
+:'Server Pendamping menjawab tapi tidak sehat — Browser Mandiri tetap bisa dipakai');
+}catch(e){perbaruiModeAktif('Server Pendamping tidak terjangkau ('+e.message+') — pakai Browser Mandiri');}};
+$('btnRenderBrowser').onclick=async()=>{
+const baris=($('narasiManual').value||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+const beats=BEAT_AI.map((b,i)=>({beat:b,img:gambarAiFiles[b]||null,
+sumber:(gambarAiMeta[b]||{}).sumber||'generator',
+fx:(gambarAiMeta[b]||{}).fokus_x,fy:(gambarAiMeta[b]||{}).fokus_y,
+narasi:baris[i]||'',contoh:false})).filter(b=>b.img||b.narasi);
+if(!beats.length){$('status').textContent='⚠️ Isi narasi manual dan/atau upload gambar dulu.';return;}
+$('btnRenderBrowser').disabled=true;
+try{const h=await NHBrowserRender.render({beats,
+audioDataUrl:(typeof files!=='undefined'&&files.suara)?files.suara:null,
+onStatus:(t,total,beat)=>{$('status').textContent='🎬 Render browser: beat '+beat+' • '+t.toFixed(1)+'/'+total.toFixed(1)+' dtk';}});
+const url=URL.createObjectURL(h.blob);
+$('hasilBrowser').innerHTML='<video controls src="'+url+'" style="width:100%;border-radius:12px"></video>'
++'<p class="note">Hasil render browser mandiri '+h.durasi.toFixed(1)+' dtk ('+h.mime+'). Periksa frame sebelum posting.</p>'
++'<a class="dl" download="nh-affiliate-browser.'+h.ekstensi+'" href="'+url+'">⬇ Unduh Video Browser</a>';
+$('status').textContent='✅ Render browser mandiri selesai — bisa diunduh/dibagikan dari tablet.';
+}catch(e){$('status').textContent='❌ Render browser gagal: '+e.message;}
+$('btnRenderBrowser').disabled=false;};
+const genSeed={};const genStatus={};
+$('genGrid').innerHTML=BEAT_AI.map(b=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><img id="genImg-${b}" style="width:54px;height:96px;object-fit:cover;border-radius:8px;background:#eee;display:none"><div style="flex:1"><b>Beat ${b}</b><br><small id="genSt-${b}">belum dibuat</small></div><button type="button" class="ghost" data-gen-beat="${b}">✨ Buat Gambar Baru</button><button type="button" class="ghost" data-gen-ulang="${b}" style="display:none">↻ Buat Ulang</button></div>`).join('');
+function kunciPengguna(){const k={};const p=$('kunciPollinations').value.trim(),g=$('kunciGemini').value.trim(),h=$('kunciHF').value.trim();
+if(p)k.pollinations=p;if(g)k.gemini=g;if(h)k.huggingface=h;return k;}
+function payloadGen(beat){return{beat,kategori:$('kategori').value,tokoh:$('genTokoh').value,
+produk:($('nama').value||'').split('—')[0].trim(),masalah:$('masalah')?$('masalah').value:'',
+seed:genSeed[beat]||42,kunci:kunciPengguna()};}
+async function buatGambarBeat(beat,ulang){
+if(ulang)genSeed[beat]=(genSeed[beat]||42)+1;
+const st=$('genSt-'+beat);st.textContent='⏳ menunggu antrean…';
+try{
+const r=await fetch('api/gambar-baru',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify(payloadGen(beat))});
+if(!r.ok)throw new Error('server '+r.status);
+const{id}=await r.json();
+for(let i=0;i<240;i++){
+await new Promise(res=>setTimeout(res,3000));
+const jr=await fetch('api/gambar-baru/'+id);const job=await jr.json();
+st.textContent=job.status==='menunggu'?'⏳ menunggu antrean (limit gratis ±1/45 dtk)…'
+:job.status==='membuat'?'🎨 membuat gambar…':st.textContent;
+if(job.status==='selesai'||job.status==='gagal'){
+const h=job.hasil||{};
+if(h.ok&&h.gambar_base64){
+gambarAiFiles[beat]='data:image/jpeg;base64,'+h.gambar_base64;
+const img=$('genImg-'+beat);img.src=gambarAiFiles[beat];img.style.display='';
+document.querySelector(`[data-gen-ulang="${beat}"]`).style.display='';
+st.textContent='✅ selesai ('+h.provider+(h.dari_cache?', dari cache':'')+', seed '+h.seed+') — siap render. Periksa anatomi & warna tokohnya.';
+}else st.textContent='⚠️ gagal: '+(h.error||'tidak diketahui')+' Beat ini memakai kartun kode berlabel cadangan.';
+return;
+}
+}
+st.textContent='⚠️ terlalu lama menunggu; coba lagi nanti.';
+}catch(e){
+st.textContent='🎨 mode Pages: membuat langsung dari browser (Pollinations gratis)…';
+try{
+const lock={sari:'the same young Indonesian woman character in every scene: soft pink hijab (only the hijab is pink), deep purple long dress (the dress is purple, not pink) with gold trim and gold belt, warm brown eyes, gentle anime face',
+budi:'the same young Indonesian man character in every scene: short neat black hair, teal casual shirt, friendly anime face',
+perempuan:'the same young Indonesian woman character in every scene: long dark brown hair, mustard yellow dress, gentle anime face'}[$('genTokoh').value];
+const aksi={hook:'looking shocked and panicked at the problem, both hands raised beside her face',
+situasi:'actively struggling with the problem, tired worried expression, hands busy',
+akibat:'panicked and embarrassed, hands on head, messy room',
+solusi:'smiling with relief holding up the product, thumbs up',
+checklist:'smiling pointing at a clean sparkling result, thumbs up',
+podium:'standing proudly beside three product variants on a podium, spotlight',
+demo:'happily using the product with both hands, sparkles, relieved smile',
+pede:'confident proud smile, thumb up, holding clean sparkling result',
+harga:'happy surprised holding the product',
+cta:'cheerful inviting smile, thumb up, holding product toward viewer'}[beat];
+const prompt=lock+', '+aksi+', bright pastel Indonesian home interior, 2D anime illustration, flat cel shading, NOT photorealistic, NOT 3D render, soft pastel colors, vertical 9:16, character large in center, exactly two arms and two hands naturally connected, correct anatomy, no text, no labels, no watermark';
+const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)
++'?width=720&height=1280&seed='+(genSeed[beat]||42)+'&model=flux&nologo=true';
+const resp=await fetch(url);
+if(!resp.ok)throw new Error('Pollinations HTTP '+resp.status+' (limit gratis ±1/45 dtk, tunggu lalu coba lagi)');
+const blob=await resp.blob();
+const dataUrl=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(blob);});
+gambarAiFiles[beat]=dataUrl;
+const img=$('genImg-'+beat);img.src=dataUrl;img.style.display='';
+document.querySelector(`[data-gen-ulang="${beat}"]`).style.display='';
+st.textContent='✅ selesai dari browser (Pollinations gratis, seed '+(genSeed[beat]||42)+') — siap render saat server pendamping aktif. Periksa anatomi & warna tokohnya.';
+}catch(e2){st.textContent='⚠️ gagal: '+e2.message+' Beat ini memakai kartun kode berlabel cadangan.';}
+}
+}
+document.querySelectorAll('[data-gen-beat]').forEach(b=>b.onclick=()=>buatGambarBeat(b.dataset.genBeat,false));
+document.querySelectorAll('[data-gen-ulang]').forEach(b=>b.onclick=()=>buatGambarBeat(b.dataset.genUlang,true));
+$('btnGenSemua').onclick=async()=>{$('status').textContent='Membuat gambar semua beat berurutan (limit gratis ±1/45 dtk, sabar ya)…';
+for(const b of BEAT_AI)await buatGambarBeat(b,false);
+$('status').textContent='Selesai membuat gambar beat. Periksa tiap hasil sebelum render.';};
+$('genModeNote').textContent=location.protocol==='file:'||location.hostname.endsWith('github.io')
+?'Mode Pages statis aktif: gambar dibuat langsung dari browser ke Pollinations (CORS terbuka); render video tetap butuh server pendamping.'
+:'Mode server aktif: antrean + cache di server aplikasi, limit gratis dihormati otomatis.';
+function muatThumbPaket(){$('paketThumb').innerHTML=['hook','situasi','akibat','demo','pede'].map(b=>
+`<figure style="margin:0;flex:1;text-align:center"><img src="api/adegan-ai/paket?beat=${b}" style="width:100%;border-radius:8px"><figcaption><small>${b}</small></figcaption></figure>`).join('');}
+seg('modeVisual',v=>{modeVisual=v;$('gambarAiDetail').style.display=v==='adegan_ai'?'':'none';
+if(v==='adegan_ai'){presenter=6;[...$('presenter').children].forEach(x=>x.classList.toggle('on',x.dataset.v==='6'));
+$('karakterBox').style.display='';muatThumbPaket();
+$('status').textContent='Mode Adegan Gambar AI aktif (presenter Kartun Cerita): beat bergambar AI dihidupkan kamera+overlay, beat lain kartun kode berlabel cadangan.';}});
+seg('presenter',v=>{presenter=+v;
+$('modelBox').style.display=(presenter===5||presenter===2)?'':'none';
+if(presenter===6)$('status').textContent='Gaya Kartun Cerita dipilih: buat naskah otomatis di langkah 3, lalu render. Foto produk asli wajib diisi.';
+$('talkingBox').style.display=presenter===3?'':'none';
+$('karakterBox').style.display=(presenter===6||presenter===2)?'':'none';
+$('fotoModelBox').style.display=presenter===4?'':'none';});
+seg('narasiMode',v=>{narasiMode=v;suaraMode=(v==='suara')?'sendiri':'piper';
+$('manualBox').style.display=(v==='manual'||v==='suara')?'':'none';
+$('suaraBox').style.display=v==='suara'?'':'none';
+$('btnScript').style.display=v==='otomatis'?'':'none';});
+let mediaRec=null,rekamChunks=[];
+$('btnRekam').onclick=async()=>{
+if(mediaRec&&mediaRec.state==='recording'){mediaRec.stop();return;}
+try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+mediaRec=new MediaRecorder(stream);rekamChunks=[];
+mediaRec.ondataavailable=e=>rekamChunks.push(e.data);
+mediaRec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());
+const blob=new Blob(rekamChunks,{type:mediaRec.mimeType||'audio/webm'});
+const r=new FileReader();r.onload=()=>{files.suara=r.result;
+$('rekamStatus').textContent='✅ Rekaman tersimpan ('+Math.round(blob.size/1024)+' KB). Siap render.';};
+r.readAsDataURL(blob);$('btnRekam').textContent='🎙️ Rekam dari Mikrofon';};
+mediaRec.start();$('btnRekam').textContent='⏹️ Berhenti Merekam';
+$('rekamStatus').textContent='🔴 Sedang merekam… bicara narasimu, lalu ketuk Berhenti.';}
+catch(e){$('rekamStatus').textContent='⚠️ Mikrofon tidak bisa diakses ('+e.message+'). Pakai upload file audio saja.';}};
+$('btnPahami').onclick=async()=>{
+const teks=$('narasiManual').value.trim();
+if(!teks){$('pemahaman').innerHTML='<p class="note">Isi dulu narasi manualnya.</p>';return;}
+$('pemahaman').innerHTML='<p>Mesin memahami narasi…</p>';
+try{const r=await fetch('api/narasi/pahami',{method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({...payload(),narasi_manual:teks})});
+const d=await r.json();if(!d.ok)throw new Error(d.error||'gagal');
+scenes=d.storyboard;
+const ent=d.entitas||{};
+$('pemahaman').innerHTML=`<p class="note">✅ ${d.ringkasan.jumlah_beat} beat, ${d.ringkasan.beat_dikenali} dikenali`+
+(d.ringkasan.perlu_cek.length?`, beat ${d.ringkasan.perlu_cek.join(', ')} perlu cek`:'')+
+`. Entitas: harga ${(ent.harga_disebut||[]).join(', ')||'-'}; klaim ${(ent.klaim_angka||[]).join(', ')||'-'}; `+
+`situasi ${(ent.situasi_disebut||[]).join(', ')||'-'}; tokoh ${(ent.tokoh_disebut||[]).join(', ')||'-'}.</p>`;
+$('scenes').innerHTML=scenes.map((s,i)=>`<div class="scene"><label>Adegan ${i+1}: ${s.beat}${s.pill?' • '+s.pill:''}${s.perlu_cek?' ⚠️ PERLU CEK':''} <small>(${s.alasan})</small></label><textarea id="sn${i}">${s.narasi}</textarea><label>Prompt visual (bisa diedit)</label><textarea id="sp${i}">${s.prompt_visual||''}</textarea></div>`).join('');
+$('teleprompter').innerHTML=scenes.map((s,i)=>`<p>${i+1}. ${s.narasi}</p>`).join('');
+}catch(e){$('pemahaman').innerHTML='<p class="note">⚠️ Gagal memahami narasi: '+e.message+
+' (mode Pages statis: mesin pemaham butuh server lokal).</p>';}};
+for(const [id,key] of [['foto','foto'],['fotoModel','modelFoto'],['suara','suara'],['talking','talking']])
+$(id).addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
+const r=new FileReader();r.onload=()=>files[key]=r.result;r.readAsDataURL(f);});
+let gayaRefData=null;
+$('gayaRef').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
+const r=new FileReader();r.onload=()=>gayaRefData={nama_file:f.name,file_base64:r.result};r.readAsDataURL(f);});
+function tampilProfil(p){
+profilGayaAktif=p;
+const sw=(p.palet||[]).map(c=>`<span style="display:inline-block;width:34px;height:34px;border-radius:8px;background:${c};border:2px solid #fff;box-shadow:0 1px 4px #0003" title="${c}"></span>`).join(' ');
+$('profilGaya').innerHTML=`<p class="note">🎨 Profil gaya aktif ${p.nama?'— <b>'+p.nama+'</b>':''}<br>${sw}<br>`+
+`Warna pill: <b>${p.warna_pill||'-'}</b> • kata aktif: <b>${p.warna_aktif||'-'}</b>`+
+(p.ritme_detik_per_beat?` • ritme ±${p.ritme_detik_per_beat} dtk/beat`:'')+
+(p.jumlah_potongan?` • ${p.jumlah_potongan} potongan adegan`:'')+
+`<br>Subtitle: ${p.gaya_subtitle||'-'}<br>Komposisi: ${(p.komposisi&&p.komposisi.keterangan)||p.komposisi||'-'} • Latar: ${p.latar||'-'} • Kamera: ${p.kamera||'-'}`+
+((p.perlu_manual||[]).length?`<br>⚠️ Perlu diatur manual: ${p.perlu_manual.join('; ')}`:'')+`</p>`;
+}
+async function muatPreset(){
+try{const d=await (await fetch('api/gaya/preset')).json();
+window._presetGaya=d.preset||[];
+$('gayaPreset').innerHTML='<option value="">— tanpa profil gaya (bawaan aplikasi) —</option>'+
+window._presetGaya.map((x,i)=>`<option value="${i}">${x.profil.nama||x.slug}${x.bawaan?' (bawaan)':''}</option>`).join('');
+}catch(e){/* Pages statis: preset butuh server */}
+}
+muatPreset();
+$('gayaPreset').addEventListener('change',e=>{
+const i=e.target.value;
+if(i===''){profilGayaAktif=null;$('profilGaya').innerHTML='';return;}
+tampilProfil({...window._presetGaya[+i].profil,kekuatan:$('gayaKuat').value/100});
+});
+$('gayaKuat').addEventListener('input',e=>{if(profilGayaAktif)profilGayaAktif.kekuatan=e.target.value/100;});
+$('btnGaya').onclick=async()=>{
+if(!gayaRefData){$('profilGaya').innerHTML='<p class="note">⚠️ Pilih dulu file video/gambar referensi.</p>';return;}
+$('profilGaya').innerHTML='<p class="note">Menganalisis gaya secara lokal…</p>';
+try{const d=await (await fetch('api/gaya/analisis',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify(gayaRefData)})).json();
+if(!d.ok)throw new Error(d.error||'gagal');
+tampilProfil({...d.profil,kekuatan:$('gayaKuat').value/100});
+}catch(e){$('profilGaya').innerHTML='<p class="note">⚠️ Analisis gaya gagal: '+e.message+' (mode Pages statis: analisis butuh server lokal).</p>';}
+};
+$('btnSimpanPreset').onclick=async()=>{
+if(!profilGayaAktif){$('profilGaya').innerHTML='<p class="note">⚠️ Belum ada profil gaya aktif untuk disimpan.</p>';return;}
+const nama=prompt('Nama preset gaya:','Gaya Saya');
+if(!nama)return;
+try{const d=await (await fetch('api/gaya/preset',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({nama,profil:profilGayaAktif})})).json();
+if(!d.ok)throw new Error(d.error||'gagal');
+await muatPreset();
+$('profilGaya').innerHTML+='<p class="note">✅ Preset "'+nama+'" tersimpan, bisa dipakai ulang untuk produk lain.</p>';
+}catch(e){$('profilGaya').innerHTML+='<p class="note">⚠️ Simpan preset gagal: '+e.message+'</p>';}
+};
+function payload(){return{nama:$('nama').value,harga:$('harga').value,harga_coret:$('coret').value||undefined,
+tanggal_cek:$('tanggal').value,link:$('link').value,contoh:$('contoh').checked,sudut,presenter,model,stock_model:stockModel,
+warna_pakaian:$('warnaPakaian').value,warna_aksen:$('warnaAksen').value,tema_latar:$('tema').value,
+gaya_suara:$('gayaSuara').value,gaya_subtitle:$('gayaSubtitle').value,suara_mode:suaraMode,narasi_mode:narasiMode,narasi_manual:$('narasiManual').value.trim()||undefined,
+kategori:$('kategori').value,target:$('target').value,platform:$('platform').value,
+masalah:$('masalah').value||undefined,
+fakta:$('fakta').value.split('\n').map(x=>x.trim()).filter(Boolean),
+varian:$('varian').value.split(',').map(x=>x.trim()).filter(Boolean),
+hook:$('hook').value||undefined,cta:$('cta').value||undefined,
+catatan_caption:$('catatan').value||undefined,hashtags:$('hashtags').value||undefined,
+fitur:[0,1,2].map(i=>({judul:$('fj'+i).value,chip:$('fc'+i).value,narasi:$('fn'+i).value})),
+fitur_ringkas:[0,1,2].map(i=>$('fc'+i).value).join(' • '),
+karakter_id:$('karakterUtama').value||undefined,
+karakter_teman_id:$('karakterTeman').value||undefined,
+adaptasi_warna:$('adaptasiWarna').checked,profil_gaya:profilGayaAktif||undefined,
+mode_visual:modeVisual,paket_gambar_ai:$('paketGambarAi').value||undefined,
+kolom_belum_konfirmasi:kolomBelumKonfirmasi||undefined};}
+let kolomBelumKonfirmasi=null;
+function tampilImpor(d){
+const F=d.fields||{};const baris=[];
+const label={nama:'Nama produk',toko:'Toko',harga:'Harga',harga_coret:'Harga coret',
+varian:'Varian (pisahkan koma)',deskripsi:'Deskripsi',rating:'Rating / bukti sosial',
+terjual:'Terjual',foto:'URL foto produk'};
+const stempel=k=>k==='jelas'?'<span class="stempel badgeJelas">✅ TERBACA JELAS</span>'
+:k==='ragu'?'<span class="stempel badgeRagu">⚠️ RAGU — PERIKSA</span>'
+:'<span class="stempel badgeTidak">❌ TIDAK TERBACA</span>';
+for(const k of Object.keys(label)){const f=F[k];if(!f)continue;
+const jelas=f.keyakinan==='jelas'&&f.nilai;
+baris.push(`<div class="draf"><label><input type="checkbox" class="impOk" data-k="${k}" ${jelas?'checked':''}>
+Konfirmasi: ${label[k]}${stempel(f.keyakinan)}</label><input class="impVal" data-k="${k}" value="${(f.nilai||'').replace(/"/g,'&quot;')}"
+placeholder="tidak terbaca — isi manual bila kamu tahu"><small>Sumber: ${f.sumber}; diambil: ${(d.tanggal_ambil||'').slice(0,10)}${f.catatan?'<br>'+f.catatan:''}</small></div>`);}
+for(const [i,f] of (F.fakta_kandidat||[]).entries())
+baris.push(`<div class="draf"><label><input type="checkbox" class="impFakta">
+Konfirmasi fakta kandidat ${i+1}${stempel(f.keyakinan)}</label><input class="impFaktaVal" value="${f.nilai.replace(/"/g,'&quot;')}"><small>${f.sumber}; ${f.catatan||''}</small></div>`);
+$('imporHasil').innerHTML=`<h3>📋 Draf produk — periksa &amp; konfirmasi tiap kolom</h3>
+${d.mesin?`<p><small>Mesin: ${d.mesin}</small></p>`:''}
+${(d.peringatan||[]).map(p=>`<p class="note">⚠️ ${p}</p>`).join('')}
+${baris.join('')}
+<div class="draf"><label>Tanggal cek harga (wajib menyertai harga)</label><input id="impTanggal" value="${d.tanggal_cek||new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}"></div><button class="big ghost" id="btnKonfirmasiJelas" type="button">☑️ Konfirmasi Semua yang Terbaca Jelas</button><button class="big" id="btnPakaiImpor" type="button" style="margin-top:10px">✅ Pakai Kolom Terkonfirmasi ke Form</button><p><small>${d.catatan||'Harga bisa berubah; periksa ulang sebelum posting.'} Kolom yang tidak dicentang TIDAK masuk form, naskah, kartu harga, atau podium.</small></p>`;
+$('btnKonfirmasiJelas').onclick=()=>{
+document.querySelectorAll('.impOk').forEach(c=>{
+const f=F[c.dataset.k];
+if(f&&f.keyakinan==='jelas'&&document.querySelector(`.impVal[data-k="${c.dataset.k}"]`).value.trim())c.checked=true;});
+$('status').textContent='Semua kolom terbaca jelas tercentang. Kolom ragu tetap harus kamu periksa sendiri.';};
+$('btnPakaiImpor').onclick=()=>{
+const v={},belum={};
+document.querySelectorAll('.impOk').forEach(c=>{
+const val=document.querySelector(`.impVal[data-k="${c.dataset.k}"]`).value.trim();
+if(c.checked&&val)v[c.dataset.k]=val;
+else if(val)belum[c.dataset.k]=val;});
+const faktaOk=[],faktaBelum=[];
+document.querySelectorAll('.impFakta').forEach((c,i)=>{
+const val=document.querySelectorAll('.impFaktaVal')[i].value.trim();
+if(!val)return; (c.checked?faktaOk:faktaBelum).push(val);});
+if(v.nama)$('nama').value=v.nama; if(v.harga)$('harga').value=v.harga;
+if(v.harga_coret)$('coret').value=v.harga_coret;
+if(v.varian)$('varian').value=v.varian;
+$('tanggal').value=$('impTanggal').value;
+const faktaBaru=[...faktaOk];
+if(v.terjual)faktaBaru.push(v.terjual);
+if(v.rating)faktaBaru.push(v.rating);
+if(faktaBaru.length)$('fakta').value=faktaBaru.join('\n');
+kolomBelumKonfirmasi={
+harga:belum.harga||null,harga_coret:belum.harga_coret||null,
+nama:belum.nama||null,
+varian:belum.varian?belum.varian.split(',').map(x=>x.trim()).filter(Boolean):[],
+fakta:faktaBelum};
+const jmlBelum=Object.values(belum).length+faktaBelum.length;
+$('status').textContent='✅ Kolom terkonfirmasi masuk form.'+
+(jmlBelum?` ${jmlBelum} kolom belum dikonfirmasi ditahan dan tidak akan dipakai.`:'')+
+' Periksa form sebelum buat naskah/render.';};}
+async function impor(path,body){$('imporHasil').innerHTML='<p>Mengambil…</p>';
+try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify(body)});const d=await r.json();
+if(!d.ok)throw new Error(d.error||'gagal');tampilImpor(d);}
+catch(e){$('imporHasil').innerHTML=`<p class="note">⚠️ Impor gagal: ${e.message}.
+Di mode Pages statis impor link memang tidak bisa (CORS) — pakai tempel teks/screenshot + manual.</p>`;}}
+$('btnImporLink').onclick=()=>{$('link').value=$('imporUrl').value;impor('api/import-link',{url:$('imporUrl').value});};
+$('btnImporTeks').onclick=()=>impor('api/import-text',{teks:$('imporTeks').value});
+let imporShotData=null;
+$('imporShot').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
+const r=new FileReader();r.onload=()=>{imporShotData={nama_file:f.name,file_base64:r.result};
+const im=$('imporShotImg');im.src=r.result;im.style.display='';
+$('imporHasil').innerHTML='<p class="note">Screenshot siap. Ketuk tombol Baca Screenshot untuk membuat draf produk.</p>';};
+r.readAsDataURL(f);});
+$('btnImporShot').onclick=()=>{
+if(!imporShotData){$('imporHasil').innerHTML='<p class="note">⚠️ Pilih dulu file screenshot listing-nya.</p>';return;}
+impor('api/import-screenshot',imporShotData);};
+$('btnHook').onclick=async()=>{try{const r=await fetch('api/hook-options',{method:'POST',
+headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});
+if(!r.ok)throw new Error('server tidak terjangkau (mode statis?)');
+const{hooks}=await r.json();
+$('hookOptions').innerHTML=hooks.map((h,i)=>`<button class="big ghost" type="button" data-h="${i}">${h}</button>`).join('');
+[...$('hookOptions').children].forEach((b,i)=>b.onclick=()=>{$('hook').value=hooks[i];});}catch(e){$('hookOptions').innerHTML='<p class="note">⚠️ Hook otomatis butuh mode server: '+e.message+'</p>';}};
+$('btnScript').onclick=async()=>{try{const r=await fetch('api/script',{method:'POST',
+headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});
+if(!r.ok)throw new Error('server tidak terjangkau (mode statis?)');
+scenes=(await r.json()).scenes;
+$('scenes').innerHTML=scenes.map((s,i)=>`<div class="scene"><label>Adegan ${i+1}: ${s.judul}</label><textarea id="sn${i}">${s.narasi}</textarea></div>`).join('');
+$('teleprompter').innerHTML=scenes.map((s,i)=>`<p>${i+1}. ${s.narasi}</p>`).join('');}catch(e){$('scenes').innerHTML='<p class="note">⚠️ Naskah otomatis butuh mode server: '+e.message+'</p>';}};
+async function loadHistory(){try{const j=await(await fetch('api/history')).json();
+$('history').innerHTML=j.items.length?j.items.map(x=>
+`<div><span>${x.nama||x.id} <small>• presenter ${x.presenter}${x.model?' • '+x.model:''}</small></span>
+${x.selesai?`<a href="api/jobs/${x.id}/files/paket.zip">⬇ paket</a>`:''}</div>`).join('')
+:'<small>Belum ada proyek.</small>';}catch{$('history').innerHTML='<small>Riwayat tidak terbaca.</small>';}}
+let karFileData=null;
+$('karFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
+const r=new FileReader();r.onload=()=>karFileData=r.result;r.readAsDataURL(f);});
+async function muatKarakter(pilihId){
+let chars=[];
+try{chars=(await(await fetch('api/characters')).json()).characters||[];}catch{}
+if(!chars.length)chars=[{id:'sari',nama:'Sari (bawaan)'},{id:'teman',nama:'Teman hijab teal (bawaan)'},
+{id:'budi',nama:'Budi (bawaan)'},{id:'teman_laki',nama:'Teman laki-laki (bawaan)'}];
+const lokal=JSON.parse(localStorage.getItem('nh-karakter-lokal')||'[]');
+for(const c of lokal)if(!chars.find(x=>x.id===c.id))chars.push(c);
+for(const sel of [$('karakterUtama'),$('karakterTeman')]){
+const cur=sel.value;
+sel.innerHTML='<option value="">'+(sel.id==='karakterUtama'?'Otomatis sesuai target pemakai':'Otomatis pasangan bawaan')+'</option>'
++chars.map(c=>`<option value="${c.id}">${c.nama}${c.bawaan?'':' (impor)'}</option>`).join('');
+sel.value=pilihId&&sel.id==='karakterUtama'?pilihId:cur;}}
+muatKarakter();
+$('btnTemplatePose').onclick=()=>{
+const cv=document.createElement('canvas');cv.width=1920;cv.height=1280;
+const x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,1920,1280);
+const poses=['NETRAL','PANIK','BERPIKIR','MENUNJUK','BERJALAN','TEPUK','JEMPOL','MELAMBAI'];
+x.strokeStyle='#c9b8a3';x.lineWidth=4;x.fillStyle='#8a7a63';x.font='bold 44px sans-serif';x.textAlign='center';
+poses.forEach((p,i)=>{const cx=(i%4)*480,cy=Math.floor(i/4)*640;
+x.strokeRect(cx+14,cy+14,452,612);x.fillText(p,cx+240,cy+80);
+x.beginPath();x.ellipse(cx+240,cy+560,150,26,0,0,7);x.stroke();});
+const a=document.createElement('a');a.download='template-grid-pose-4x2.png';
+a.href=cv.toDataURL('image/png');a.click();};
+$('btnImporKarakter').onclick=async()=>{
+const nama=$('karNama').value.trim();
+if(!nama||!karFileData){$('karHasil').innerHTML='<p class="note">⚠️ Isi nama dan pilih file lembar pose dulu.</p>';return;}
+$('karHasil').innerHTML='<p>Memotong pose & menghapus latar…</p>';
+try{
+const r=await fetch('api/characters/import',{method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({nama,peran:$('karPeran').value,target:$('karTarget').value,sheet_base64:karFileData})});
+const d=await r.json();if(!d.ok)throw new Error(d.error||'impor gagal');
+$('karHasil').innerHTML=`<p>✅ Karakter <b>${d.character.nama}</b> masuk perpustakaan (${(d.poses||[]).length} pose) dan langsung dipilih sebagai tokoh utama.</p>`;
+const pv='api/characters/preview?id='+d.character.id+'&pose='+(d.poses.includes('netral')?'netral':d.poses[0]);
+$('karPrevTerang').src=pv;$('karPrevGelap').src=pv;$('karPreview').style.display='';
+await muatKarakter(d.character.id);
+}catch(e){
+const id=nama.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+Date.now().toString(36);
+const lokal=JSON.parse(localStorage.getItem('nh-karakter-lokal')||'[]');
+lokal.push({id,nama,peran:$('karPeran').value,target:$('karTarget').value,bawaan:false});
+try{localStorage.setItem('nh-karakter-lokal',JSON.stringify(lokal));
+localStorage.setItem('nh-karakter-sheet-'+id,karFileData);}catch{}
+$('karHasil').innerHTML=`<p class="note">Server impor tidak terjangkau (${e.message}). Karakter <b>${nama}</b> disimpan di penyimpanan browser perangkat ini; pemotongan pose & render berjalan saat server pendamping/mesin browser aktif.</p>`;
+await muatKarakter(id);}};
+loadHistory();
+$('btnRender').onclick=async()=>{const p=payload();
+if(scenes)p.scenes=scenes.map((s,i)=>({...s,narasi:$('sn'+i).value,prompt_visual:($('sp'+i)||{}).value||s.prompt_visual}));
+if(files.foto)p.foto_base64=files.foto;
+if(files.modelFoto)p.model_foto_base64=files.modelFoto;
+if(suaraMode==='sendiri'&&files.suara)p.suara_base64=files.suara;
+if(presenter===3&&files.talking)p.talking_base64=files.talking;
+if(modeVisual==='adegan_ai'&&Object.keys(gambarAiFiles).length){p.gambar_ai_base64=gambarAiFiles;p.gambar_ai_meta=gambarAiMeta;}
+$('btnRender').disabled=true;$('status').textContent='⏳ Merender… (suara Piper + model orang + QC frame, biasanya 1–3 menit)';
+let id;try{const r=await fetch(apiBase()+'api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+if(!r.ok)throw new Error('server tidak terjangkau (mode statis: render butuh server)');
+({id}=await r.json());}catch(e){$('btnRender').disabled=false;
+$('status').textContent='❌ Render tidak bisa dimulai: '+e.message;return;}
+const mulaiPoll=Date.now();
+const poll=setInterval(async()=>{let j;try{j=await(await fetch(apiBase()+'api/jobs/'+id)).json();}
+catch(e){if(Date.now()-mulaiPoll>600000){clearInterval(poll);$('btnRender').disabled=false;
+$('status').textContent='❌ Render terlalu lama (>10 menit) / server tidak menjawab. Coba lagi atau lapor ke Muse.';}return;}
+if(Date.now()-mulaiPoll>600000){clearInterval(poll);$('btnRender').disabled=false;
+$('status').textContent='❌ Render terlalu lama (>10 menit). Cek riwayat proyek atau lapor ke Muse.';return;}
+if(j.status==='done'){clearInterval(poll);$('btnRender').disabled=false;loadHistory();
+$('status').textContent='✅ Selesai! Periksa frame di contact sheet sebelum upload (relevansi = mata manusia).';
+$('hasil').innerHTML=`<video controls src="api/jobs/${id}/files/pratinjau.mp4"></video><p class="note">Pratinjau ringan 540×960 (terbukti tampil di tablet). Master 720×1280 untuk posting ada di tautan MP4/ZIP.</p><h3>Contact sheet QC</h3><img class="sheet" src="api/jobs/${id}/files/contact-sheet.jpg"><h3>Laporan QC frame ketat</h3><pre>${j.qc||''}</pre><a class="dl" href="api/jobs/${id}/files/paket.zip">⬇ Paket lengkap (ZIP)</a><a class="dl" href="api/jobs/${id}/files/video.mp4">⬇ MP4</a><a class="dl" href="api/jobs/${id}/files/cover.jpg">⬇ Cover</a><a class="dl" href="api/jobs/${id}/files/caption.md">⬇ Caption</a><a class="dl" href="api/jobs/${id}/files/subtitle.srt">⬇ SRT</a><a class="dl" href="api/jobs/${id}/files/pratinjau.mp4">⬇ Pratinjau ringan</a><a class="dl" href="api/jobs/${id}/files/qc-elemen.md">⬇ QC elemen</a>`;}
+else if(j.status==='error'){clearInterval(poll);$('btnRender').disabled=false;
+$('status').textContent='❌ Render gagal: '+(j.error||'');}},3000);};
+window.NH_MODE='statis';
+(async()=>{try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+const r=await fetch('api/health',{signal:ctl.signal});
+if(r.ok){window.NH_MODE='server';$('modeBadge').textContent='🖥️ Mode server — render kualitas penuh (Piper + FFmpeg)';return;}}catch(e){}
+$('modeBadge').textContent='🌐 Mode statis (GitHub Pages) — mesin render browser belum aktif; tombol render butuh server lokal';
+$('status').textContent='Mode statis: isi produk & naskah bisa disiapkan, tetapi render video memerlukan server lokal (node server.js) sampai mesin render browser selesai.';})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');</script></body></html>
