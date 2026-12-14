@@ -163,8 +163,54 @@
       jumlahWarna: warna.size, masalah };
   }
 
+  function tokenTeks(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/).filter(Boolean);
+  }
+  function qcSubtitleNarasi(beats, ringkas) {
+    const hasil = [];
+    for (const b of beats) {
+      const narasi = tokenTeks(b.narasi);
+      const sub = tokenTeks(ringkas ? ringkas(b.narasi || '') : b.narasi);
+      const dp = Array.from({ length: narasi.length + 1 },
+        () => new Array(sub.length + 1).fill(0));
+      for (let i = 1; i <= narasi.length; i++)
+        for (let j = 1; j <= sub.length; j++)
+          dp[i][j] = narasi[i - 1] === sub[j - 1]
+            ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+      const rasio = narasi.length ? dp[narasi.length][sub.length] / narasi.length : 1;
+      hasil.push({ beat: b.beat, rasio: +rasio.toFixed(3),
+        ok: rasio >= 0.85,
+        masalah: rasio >= 0.85 ? [] :
+          ['subtitle kehilangan kata narasi (' + Math.round(rasio * 100) + '% cocok)'] });
+    }
+    return hasil;
+  }
+  function tandaFrame(canvas) {
+    const c = document.createElement('canvas'); c.width = 36; c.height = 64;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(canvas, 0, 0, 36, 64);
+    const d = x.getImageData(0, 0, 36, 64).data, out = [];
+    for (let i = 0; i < d.length; i += 16)
+      out.push(Math.round((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 16));
+    return out;
+  }
+  function qcBeku(tandaPerAdegan) {
+    const masalah = [];
+    for (let i = 1; i < tandaPerAdegan.length; i++) {
+      const a = tandaPerAdegan[i - 1], b = tandaPerAdegan[i];
+      if (!a || !b) continue;
+      let beda = 0;
+      for (let k = 0; k < Math.min(a.length, b.length); k++)
+        if (Math.abs(a[k] - b[k]) > 1) beda++;
+      if (beda / a.length < 0.02)
+        masalah.push('adegan ' + (i + 1) + ' nyaris identik adegan sebelumnya (beku?)');
+    }
+    return { ok: masalah.length === 0, masalah };
+  }
+
   window.NHFilmcraftFX = { Easing, keyframe, durasiDariAudio, jamAudio,
     ukurLoudness, gainNormalisasi, GAIN_SFX, ukurWarna, samakanWarna,
     autosaveProyek, muatAutosave, catatPerintah, riwayatPerintah,
-    qcFrameCanvas };
+    qcFrameCanvas, qcSubtitleNarasi, tandaFrame, qcBeku };
 })();

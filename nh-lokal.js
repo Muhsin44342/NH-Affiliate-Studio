@@ -203,6 +203,30 @@ function hargaLisan(v) {
   return v;
 }
 
+
+const TEMPLATE_DEMO_BAKU = {
+  dapur: { gestur:'tuang', labelPenonton:'Tuang sedikit saja',
+    qc:['telapak di belakang botol','ujung jari membungkus tepi botol',
+        'mulut botol di atas spons','aliran jatuh ke spons',
+        'ekspresi fokus menatap spons','subtitle = narasi zona aman'] },
+  fashion: { gestur:'cermin', labelPenonton:'Pakai, lalu bercermin',
+    qc:['gantungan dipegang di kait','gaun berganti warna produk',
+        'ekspresi pede di cermin','subtitle = narasi zona aman'] },
+  perawatan: { gestur:'oles', labelPenonton:'Oleskan secukupnya',
+    qc:['botol digenggam dari belakang','olesan mengikuti gerak tangan',
+        'ekspresi fokus','subtitle = narasi zona aman'] },
+  kecantikan: { gestur:'oles', labelPenonton:'Teteskan secukupnya',
+    qc:['botol digenggam dari belakang','tetesan tepat sasaran',
+        'ekspresi fokus','subtitle = narasi zona aman'] },
+  elektronik: { gestur:'demo', labelPenonton:'Lihat cara pakainya',
+    qc:['produk digenggam dari belakang','indikator menyala saat dipakai',
+        'ekspresi semangat','subtitle = narasi zona aman'] },
+  umum: { gestur:'demo', labelPenonton:'Lihat cara pakainya',
+    qc:['produk digenggam dari belakang','aksi sesuai narasi',
+        'subtitle = narasi zona aman'] },
+};
+function templateDemoBaku(kategori){ return TEMPLATE_DEMO_BAKU[kategori] || TEMPLATE_DEMO_BAKU.umum; }
+
 function buatCeritaProduk(p, pemahaman) {
   const nama = (p.nama_pendek || String(p.nama || '').split('—')[0]).trim();
   const fakta = (p.fakta || []).filter(Boolean);
@@ -237,7 +261,8 @@ function buatCeritaProduk(p, pemahaman) {
     checklist: (fakta.length ? fakta.slice(0,3) : items)
       .map(f=>f[0].toUpperCase()+f.slice(1)),
     properti:'daftar fakta produk', latar:pemahaman.latar });
-  const S = (o)=>Object.assign({pembicara:'utama', ikon:pemahaman.ikon}, o);
+  const S = (o)=>Object.assign({pembicara:'utama', ikon:pemahaman.ikon,
+    templateDemo: o.beat==='demo' ? templateDemoBaku(pemahaman.kategori) : undefined}, o);
   let scenes = null;
   if (pemahaman.subjenis === 'sabun-cuci-piring') {
     scenes = [
@@ -1168,7 +1193,7 @@ async function imporLinkOtomatis(urlMentah,onProgress,opts){
 }
 
 
-window.NHLokal={POLA_KATEGORI,pahamiProduk,buatCeritaProduk,gerbangElemenAdegan,pilihanHook,buatNaskah,buatNaskahKartun,ctaPlatform,
+window.NHLokal={POLA_KATEGORI,pahamiProduk,buatCeritaProduk,TEMPLATE_DEMO_BAKU,templateDemoBaku,gerbangElemenAdegan,pilihanHook,buatNaskah,buatNaskahKartun,ctaPlatform,
   hargaLisan,saringBelumKonfirmasi,imporTeks,pahamiNarasi,parseScreenshot,
   ocrScreenshotBrowser,PRESET_GAYA_BAWAAN,analisisGayaBrowser,buatCaption,tanggalId,
   kenaliPlatform,parseIdLink,parseMetadataHtml,imporLinkOtomatis};

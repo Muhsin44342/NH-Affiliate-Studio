@@ -449,7 +449,7 @@
     const kategori = beat._kategori || beat.kategoriProduk || 'umum';
     if (beat.modeRig && window.NHRigPresenter) {
       window.NHRigPresenter.gambar(ctx, W, H, beat, t, p, amp, kategori, fotoImg);
-      if (['harga','podium','checklist'].includes(beat.beat)) elemenBeat(ctx, beat, null, p);
+      if (['harga','checklist'].includes(beat.beat)) elemenBeat(ctx, beat, null, p);
     } else
     if (Array.isArray(img) && img.length > 2 && beat.siklusAksi) {
       gambarSiklusAksi(ctx, beat, img, p, t, kategori, fotoImg, amp);
@@ -508,7 +508,9 @@
       const pw = ctx.measureText(pill).width + 56;
       const pop = window.NHMotionFX ? window.NHMotionFX.pegas(Math.min(1, p * 3.2)) : 1;
       const skalaPill = 0.55 + 0.45 * pop; // tanpa denyut: label diam, anti kesan goyang
-      ctx.save(); ctx.translate(W / 2, 138); ctx.scale(skalaPill, skalaPill);
+      let pillY = 138;
+      if (beat.fy != null && beat.fy < 0.22) pillY = 1010;
+      ctx.save(); ctx.translate(W / 2, pillY); ctx.scale(skalaPill, skalaPill);
       ctx.fillStyle = '#facc15'; rr(ctx, -pw / 2, -31, pw, 62, 31); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
       ctx.fillStyle = '#5a3c00'; ctx.textAlign = 'center';
@@ -529,7 +531,8 @@
     const kata = subtitleRingkas(beat.narasi || '').toUpperCase().split(/\s+/).filter(Boolean);
     if (!kata.length) return;
     const aktif = Math.min(kata.length - 1, Math.floor(p * kata.length));
-    let baris = [], fsSub = 40;
+    const sinematik = beat.gayaSubtitle === 'sinematik';
+    let baris = [], fsSub = sinematik ? 34 : 40;
     for (; fsSub >= 28; fsSub -= 3) {
       ctx.font = 'bold ' + fsSub + 'px sans-serif';
       baris = []; let cur = [];
@@ -549,14 +552,14 @@
       for (const k of b) {
         const kw = ctx.measureText(k).width;
         if (idxKata === aktif) {
-          ctx.fillStyle = '#dc2626'; rr(ctx, x - 7, y - fsSub, kw + 14, fsSub + 12, 10); ctx.fill();
+          if (!sinematik) { ctx.fillStyle = '#dc2626'; rr(ctx, x - 7, y - fsSub, kw + 14, fsSub + 12, 10); ctx.fill(); }
           const fxk = window.NHMotionFX;
           const fase = (p * kata.length) - aktif;
           const skala = fxk ? 1 + 0.07 * Math.sin(Math.min(1, fase) * Math.PI) * fxk.pegas(Math.min(1, fase * 1.6)) : 1;
           ctx.save(); ctx.translate(x + kw / 2, y - fsSub / 2); ctx.scale(skala, skala);
           ctx.lineWidth = 7 / skala; ctx.strokeStyle = '#111';
           ctx.strokeText(k, -kw / 2, fsSub / 2);
-          ctx.fillStyle = '#fff'; ctx.fillText(k, -kw / 2, fsSub / 2);
+          ctx.fillStyle = sinematik ? '#f5c542' : '#fff'; ctx.fillText(k, -kw / 2, fsSub / 2);
           ctx.restore();
         } else {
           ctx.lineWidth = 7; ctx.strokeStyle = '#111'; ctx.strokeText(k, x, y);
@@ -611,7 +614,7 @@
   }
   async function render(opts) {
     const beats = opts.beats;
-    beats.forEach(b => { if (opts.modeRig) b.modeRig = true; b._kategori = opts.kategori ||
+    beats.forEach(b => { if (opts.modeRig) b.modeRig = true; if (opts.gayaSubtitle) b.gayaSubtitle = opts.gayaSubtitle; b._kategori = opts.kategori ||
       (opts.pemahaman && opts.pemahaman.kategori) || b.kategoriProduk || 'umum'; });
     const gerbang = gerbangAdeganProduk(beats, opts.kategori);
     if (!gerbang.ok) throw new Error(gerbang.pesan);
@@ -709,7 +712,7 @@
     if (audioSrc) { waktuMulaiAudio = audioCtx.currentTime + 0.05;
       audioSrc.start(waktuMulaiAudio); }
     const mulai = performance.now();
-    const qcPerAdegan = [];
+    const qcPerAdegan = []; const tandaPerAdegan = [];
     await new Promise(res => {
       function frame(now) {
         const t = (audioSrc && window.NHFilmcraftFX)
@@ -749,6 +752,7 @@
         if (window.NHFilmcraftFX && p > 0.45 && !qcPerAdegan[i]) {
           qcPerAdegan[i] = Object.assign({ beat: beats[i].beat },
             window.NHFilmcraftFX.qcFrameCanvas(canvas));
+          tandaPerAdegan[i] = window.NHFilmcraftFX.tandaFrame(canvas);
         }
         if (opts.onStatus) opts.onStatus(t, total, beats[i].beat);
         requestAnimationFrame(frame);
@@ -757,6 +761,17 @@
     });
     rec.stop(); await selesai;
     if (audioCtx) audioCtx.close();
+    let qcSop = null;
+    if (window.NHFilmcraftFX && window.NHFilmcraftFX.qcSubtitleNarasi) {
+      const qcSub = window.NHFilmcraftFX.qcSubtitleNarasi(beats, subtitleRingkas);
+      const qcBeku = window.NHFilmcraftFX.qcBeku(tandaPerAdegan);
+      qcSop = { subtitle: qcSub, beku: qcBeku,
+        verdict: (qcSub.every(q => q.ok) && qcBeku.ok)
+          ? 'perlu-periksa-mata' : 'gagal' };
+      const subGagal = qcSub.filter(q => !q.ok);
+      if (subGagal.length) throw new Error('QC subtitle gagal, unduh ditahan: ' +
+        subGagal.map(q => 'adegan ' + q.beat + ' ' + q.masalah.join(', ')).join('; '));
+    }
     const qcGagal = qcPerAdegan.filter(q => q && !q.ok);
     if (qcGagal.length) throw new Error('QC frame gagal, unduh ditahan: ' +
       qcGagal.map(q => 'adegan ' + q.beat + ' ' + q.masalah.join(', ')).join('; '));
@@ -766,7 +781,7 @@
         warnaTerkoreksi: infoWarna ? infoWarna.terkoreksi : 0 });
     return { blob: new Blob(chunks, { type: mime.split(';')[0] }),
              mime, durasi: total, ekstensi: mime.includes('mp4') ? 'mp4' : 'webm',
-             qc: qcPerAdegan, loudness: infoLoudness, warna: infoWarna };
+             qc: qcPerAdegan, qcSop, loudness: infoLoudness, warna: infoWarna };
   }
   window.NHBrowserRender = { render, _gambarAdegan: gambarAdegan, _overlay: overlay, _muatGambar: muatGambar, _validasiTanda: validasiTanda, _cekPikselWajah: cekPikselWajah, _subtitleRingkas: subtitleRingkas, _labelPenonton: LABEL, _gerbangAdeganProduk: gerbangAdeganProduk, _urutanKeyframe: urutanKeyframe, _posisiSiklus: posisiSiklus, _periodeSiklus: PERIODE_SIKLUS };
 })();
