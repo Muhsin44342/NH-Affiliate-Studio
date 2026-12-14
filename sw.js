@@ -1,7 +1,7 @@
-const C='nh-affiliate-v6-antrean-serial';
+const C='nh-affiliate-v7-sederhana-hitam-emas';
 const C_OCR='nh-ocr-cdn-v1';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>
-  c.addAll(['.','index.html','manifest.webmanifest','browser-render.js','nh-lokal.js','icon-192.png','icon-512.png'])));});
+  c.addAll(['.','index.html','manifest.webmanifest','browser-render.js','nh-lokal.js','presenter-hidup.js','sederhana.js','icon.svg','icon-192.png','icon-512.png'])));});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>
   Promise.all(ks.filter(k=>k!==C&&k!==C_OCR).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

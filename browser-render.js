@@ -159,17 +159,56 @@
     ctx.textAlign = 'left';
   }
 
-  function gambarAdegan(ctx, beat, img, p, t, fotoImg) {
+  function presenterHidup(ctx, img, crop, t, amp) {
+    const ph = window.NH_PRESENTER;
+    if (!ph || ph.aktif === false) return;
+    const keKanvas = pt => ({
+      x: (pt.x * img.width - crop.x) / crop.w * W,
+      y: (pt.y * img.height - crop.y) / crop.h * H
+    });
+    const skala = W / crop.w * img.width;
+    const faseKedip = t % 3.4;
+    const tutup = faseKedip < 0.13 ? Math.sin(faseKedip / 0.13 * Math.PI) : 0;
+    if (tutup > 0.05) {
+      for (const kunci of ['mataKiri', 'mataKanan']) {
+        if (!ph[kunci]) continue;
+        const m = keKanvas(ph[kunci]);
+        const rx = Math.max(10, skala * 0.030), ry = Math.max(3, skala * 0.016 * tutup);
+        ctx.save();
+        ctx.fillStyle = 'rgba(247,211,179,.96)';
+        ctx.beginPath(); ctx.ellipse(m.x, m.y, rx, ry + 2, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(90,55,40,.85)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(m.x, m.y, rx, ry, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if (ph.mulut && amp > 0.03) {
+      const m = keKanvas(ph.mulut);
+      const rx = Math.max(7, skala * 0.017);
+      const ry = Math.max(2, skala * 0.020 * Math.min(1, amp * 1.6));
+      ctx.save();
+      ctx.fillStyle = 'rgba(140,60,55,.88)';
+      ctx.beginPath(); ctx.ellipse(m.x, m.y, rx, ry, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function gambarAdegan(ctx, beat, img, p, t, fotoImg, amp) {
     if (img) {
-      const zoom = 1.04 + 0.09 * ease(p);
-      const fx = beat.fx != null ? beat.fx : 0.5;
-      const fy = (beat.fy != null ? beat.fy : 0.45) + (p - 0.5) * 0.08;
+      const ph = window.NH_PRESENTER;
+      const hidup = ph && ph.aktif !== false;
+      const napas = hidup ? Math.sin(t * 1.7) * 0.006 : 0;
+      const ayunX = hidup ? Math.sin(t * 0.9) * 0.004 : 0;
+      const zoom = 1.04 + 0.09 * ease(p) + napas;
+      const fx = (beat.fx != null ? beat.fx : 0.5) + ayunX;
+      const fy = (beat.fy != null ? beat.fy : 0.45) + (p - 0.5) * 0.08 + (hidup ? Math.sin(t * 1.7) * 0.003 : 0);
       let cw = Math.min(img.width, img.height * 9 / 16), ch = cw * 16 / 9;
       if (ch > img.height) { ch = img.height; cw = ch * 9 / 16; }
       cw /= zoom; ch /= zoom;
       const cx = Math.min(Math.max(fx * img.width, cw / 2), img.width - cw / 2);
       const cy = Math.min(Math.max(fy * img.height, ch / 2), img.height - ch / 2);
       ctx.drawImage(img, cx - cw / 2, cy - ch / 2, cw, ch, 0, 0, W, H);
+      presenterHidup(ctx, img, { x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch }, t, amp || 0);
     } else {
       gambarFallback(ctx, beat, fotoImg, p, t);
     }
@@ -254,7 +293,7 @@
     const imgs = await Promise.all(beats.map(b => b.img ? muatGambar(b.img).catch(() => null) : null));
     const fotos = await Promise.all(beats.map(b => (!b.img && b.foto) ? muatGambar(b.foto).catch(() => null) : null));
     let durasi = beats.map(b => Math.max(2.4, (b.narasi || '').length / 13));
-    let audioCtx = null, audioSrc = null, dest = null;
+    let audioCtx = null, audioSrc = null, dest = null, analyser = null;
     if (opts.audioDataUrl) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const buf = await (await fetch(opts.audioDataUrl)).arrayBuffer();
@@ -263,6 +302,8 @@
       durasi = beats.map(b => Math.max(1.2, decoded.duration * Math.max(8, (b.narasi || '').length) / totalKarakter));
       audioSrc = audioCtx.createBufferSource(); audioSrc.buffer = decoded;
       dest = audioCtx.createMediaStreamDestination(); audioSrc.connect(dest);
+      analyser = audioCtx.createAnalyser(); analyser.fftSize = 512;
+      audioSrc.connect(analyser);
     }
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
@@ -286,7 +327,15 @@
         let acc = 0, i = 0;
         while (i < beats.length - 1 && t >= acc + durasi[i]) { acc += durasi[i]; i++; }
         const p = Math.min(1, (t - acc) / durasi[i]);
-        gambarAdegan(ctx, beats[i], imgs[i], p, t, fotos[i]);
+        let amp = 0;
+        if (analyser) {
+          const data = new Uint8Array(analyser.fftSize);
+          analyser.getByteTimeDomainData(data);
+          let jml = 0;
+          for (const v of data) { const d = (v - 128) / 128; jml += d * d; }
+          amp = Math.min(1, Math.sqrt(jml / data.length) * 3.2);
+        }
+        gambarAdegan(ctx, beats[i], imgs[i], p, t, fotos[i], amp);
         overlay(ctx, beats[i], i, beats.length, p);
         if (opts.onStatus) opts.onStatus(t, total, beats[i].beat);
         requestAnimationFrame(frame);
