@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var KUNCI = 'nh-presenter-hidup';
-  var tanda = { aktif: true, mataKiri: null, mataKanan: null, mulut: null, aspek: null, namaFile: null };
+  var tanda = { aktif: true, overlayWajah: false, mataKiri: null, mataKanan: null, mulut: null, aspek: null, namaFile: null };
   try {
     var simpan = JSON.parse(localStorage.getItem(KUNCI) || 'null');
     if (simpan) tanda = Object.assign(tanda, simpan);
@@ -46,8 +46,11 @@
     box.id = 'presenterHidupBox';
     box.innerHTML =
       '<h3>🧑 Presenter Hidup</h3>' +
-      '<p class="note">Tokoh di gambar adegan dibuat terasa hidup: napas dan ayun halus, mata berkedip, mulut bergerak mengikuti suara sendirimu bila ada. Tandai mata dan mulutnya: ketuk tombol tanda, lalu ketuk tepat titiknya di gambar. Lingkaran penanda harus pas di mata dan mulut — bila tanda meleset, kedip dan gerak mulut dimatikan otomatis supaya wajah tidak ternoda.</p>' +
-      '<label style="font-weight:700"><input type="checkbox" id="phAktif" style="width:28px;height:28px;vertical-align:-7px"> Aktifkan Presenter Hidup</label>' +
+      '<p class="note">Tokoh di gambar adegan dibuat terasa hidup dengan napas, ayun halus, dan gerakan kamera — wajah gambar tidak ditempeli apa pun, jadi tetap bagus. Kedip/mulut tempelan dimatikan secara bawaan karena merusak wajah; hanya nyalakan di pengaturan lanjutan di bawah bila benar-benar mau, dengan risiko kualitas.</p>' +
+      '<label style="font-weight:700"><input type="checkbox" id="phAktif" style="width:28px;height:28px;vertical-align:-7px"> Aktifkan Presenter Hidup (napas, ayun, kamera)</label>' +
+      '<details style="margin-top:10px"><summary>⚙️ Pengaturan lanjutan: kedip &amp; mulut tempelan (tidak disarankan)</summary>' +
+      '<p class="note">⚠️ Peringatan kualitas: kelopak dan mulut tempelan kode terlihat kasar dan tidak menyatu dengan gambar — hasil uji kami dinilai jelek sebagai penonton. Bawaan: mati. Nyalakan hanya bila kamu sadar risikonya.</p>' +
+      '<label style="font-weight:700"><input type="checkbox" id="phOverlay" style="width:28px;height:28px;vertical-align:-7px"> Nyalakan kedip &amp; mulut tempelan</label></details>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
       '<button type="button" class="big ghost" style="flex:1" data-tanda="mataKiri">👁️ Tandai Mata Kiri</button>' +
       '<button type="button" class="big ghost" style="flex:1" data-tanda="mataKanan">👁️ Tandai Mata Kanan</button>' +
@@ -73,6 +76,9 @@
     var geserBox = box.querySelector('#phGeser');
     aktifBox.checked = tanda.aktif !== false;
     aktifBox.onchange = function () { tanda.aktif = aktifBox.checked; simpanTanda(); perbarui(); };
+    var overlayBox = box.querySelector('#phOverlay');
+    overlayBox.checked = tanda.overlayWajah === true;
+    overlayBox.onchange = function () { tanda.overlayWajah = overlayBox.checked; simpanTanda(); perbarui(); };
     var modeTanda = null, tandaTerakhir = null;
     var tombol = box.querySelectorAll('[data-tanda]');
     tombol.forEach(function (b) {
@@ -114,11 +120,13 @@
       geserBox.style.display = tandaTerakhir ? 'flex' : 'none';
       status.textContent = !tanda.aktif
         ? 'Presenter Hidup mati. Video memakai gerakan kamera biasa.'
-        : ada < 3
-          ? 'Tanda terisi ' + ada + ' dari 3. Tanpa tanda lengkap hanya napas dan ayun halus yang jalan.'
-          : v.ok
-            ? '✅ Tanda mata dan mulut lolos cek wajah. Pastikan lingkaran hijau tepat di mata dan mulut — tokoh akan berkedip dan mulutnya mengikuti suara sendirimu.'
-            : '⚠️ Tanda belum tepat: ' + v.alasan + '. Kedip dan gerak mulut dimatikan otomatis (hanya napas/ayun) supaya wajah tidak ternoda. Ketuk ulang tandanya atau geser halus.';
+        : tanda.overlayWajah !== true
+          ? '✅ Wajah bersih: hanya napas, ayun, dan kamera yang jalan. Kedip/mulut tempelan mati (bawaan).'
+          : ada < 3
+            ? 'Tanda terisi ' + ada + ' dari 3. Tanpa tanda lengkap hanya napas dan ayun halus yang jalan.'
+            : v.ok
+              ? '⚠️ Kedip/mulut tempelan MENYALA atas pilihanmu. Pastikan lingkaran hijau tepat di mata dan mulut.'
+              : '⚠️ Tanda belum tepat: ' + v.alasan + '. Kedip dan gerak mulut dimatikan otomatis (hanya napas/ayun) supaya wajah tidak ternoda. Ketuk ulang tandanya atau geser halus.';
     }
     img.addEventListener('click', function (ev) {
       if (!modeTanda) { status.textContent = 'Ketuk dulu tombol Tandai Mata/Mulut, lalu ketuk titiknya di gambar.'; return; }

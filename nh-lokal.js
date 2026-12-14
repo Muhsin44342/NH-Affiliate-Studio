@@ -95,6 +95,88 @@ const TARGET_TOKOH = {
   'laki-laki': { tokoh: 'laki', nama: 'BUDI', peran: 'ANAK KANTORAN' },
   'anak-kantoran': { tokoh: 'laki', nama: 'BUDI', peran: 'ANAK KANTORAN' },
 };
+
+const PROFIL_PRODUK = [
+ { kunci:'sabun-cuci-piring', kategori:'dapur', kata:['sabun cuci piring','cuci piring','sabun piring'],
+   produk:'sabun cuci piring', masalah:'piring numpuk, lemak susah hilang, dapur bau amis',
+   pemakai:'ibu rumah tangga', tempat:'dapur, di wastafel', aktivitas:'mencuci piring',
+   properti:['piring','wastafel','spons','botol sabun','busa'], latar:'dapur terang',
+   ikon:'botol sabun berbusa + piring kinclong', label:'Piring numpuk lagi...',
+   hook:'Piring numpuk lagi, tamu mau datang?!', demo:'Tuang sedikit sabunnya, busanya langsung melimpah.' },
+ { kunci:'gamis-baju', kategori:'fashion', kata:['gamis','dress','baju','busana muslim','tunik','abaya'],
+   produk:'baju/gamis perempuan', masalah:'bingung pakai baju apa, baju lama terasa sempit',
+   pemakai:'perempuan berhijab', tempat:'kamar, depan lemari dan cermin', aktivitas:'memilih dan mencoba baju, lalu berangkat',
+   properti:['lemari pakaian','cermin','gantungan baju','tas'], latar:'kamar terang',
+   ikon:'gaun', label:'Bingung pakai baju apa?',
+   hook:'Bingung pakai baju apa hari ini?!', demo:'Tinggal pakai, rapi, langsung berangkat.' },
+ { kunci:'deodoran', kategori:'perawatan', kata:['deodoran','antiperspiran','roll on','kahf'],
+   produk:'deodoran roll on', masalah:'ketiak basah dan bau badan pas lagi penting',
+   pemakai:'perempuan/laki-laki aktif', tempat:'kamar mandi lalu aktivitas di luar', aktivitas:'mengoles deodoran, rapat, kencan, naik motor',
+   properti:['botol roll on','tas','motor'], latar:'kamar mandi dan tempat aktivitas',
+   ikon:'roll-on', label:'Ketiak basah pas penting?!',
+   hook:'Ketiak basah pas lagi penting?!', demo:'Oles roll on-nya pagi hari, di ketiak.' },
+ { kunci:'lampu-sensor', kategori:'elektronik', kata:['lampu sensor','lampu otomatis','sensor gerak'],
+   produk:'lampu sensor gerak', masalah:'gelap dan ribet menyalakan lampu malam hari',
+   pemakai:'penghuni rumah', tempat:'lorong/tangga rumah malam hari', aktivitas:'berjalan melewati sensor, lampu menyala sendiri',
+   properti:['lampu','dinding','tangga'], latar:'lorong rumah malam',
+   ikon:'lampu sensor', label:'Gelap, ribet cari saklar?',
+   hook:'Malam-malam gelap, ribet cari saklar?!', demo:'Lewat saja, lampunya menyala sendiri.' },
+ { kunci:'skincare', kategori:'kecantikan', kata:['serum','sunscreen','skincare','moisturizer','facial'],
+   produk:'perawatan wajah', masalah:'wajah kelihatan kusam pas lagi penting',
+   pemakai:'perempuan aktif', tempat:'kamar, depan cermin rias', aktivitas:'memakai perawatan wajah sebelum berangkat',
+   properti:['botol serum','cermin rias','tas makeup'], latar:'meja rias terang',
+   ikon:'botol serum', label:'Wajah kusam pas penting?',
+   hook:'Wajah kusam pas lagi penting?!', demo:'Pakai sesuai petunjuk, lalu berangkat.' },
+];
+const KATA_ASING = { fashion:['piring','wastafel','sabun cuci','ketiak','deodoran'],
+  dapur:['gamis','lemari pakaian','ketiak','deodoran','cermin rias'],
+  perawatan:['piring','wastafel','gamis','lemari pakaian'],
+  kecantikan:['piring','wastafel','ketiak','gamis'],
+  elektronik:['piring','gamis','ketiak'], kesehatan:['piring','gamis'] };
+function pahamiProduk(p) {
+  p = p || {};
+  const nama = String(p.nama || '').trim();
+  const teks = [nama, p.deskripsi || '', (p.fakta || []).join(' '),
+    (p.varian || []).join(' ')].join(' ').toLowerCase();
+  const profil = PROFIL_PRODUK.find(pr => pr.kata.some(k => teks.includes(k)));
+  const kategori = p.kategori && p.kategori !== 'umum' ? p.kategori
+    : (profil ? profil.kategori : null);
+  if (!nama || !kategori || (!profil && kategori === 'umum')) {
+    return { jelas: false, perluKonfirmasi: true, kategori: kategori || null,
+      pertanyaan: 'Isi produk belum cukup jelas untuk menyusun adegan yang nyambung. ' +
+        'Konfirmasi dulu: produk ini apa, dipakai untuk apa, dan siapa pemakainya? ' +
+        'Mesin tidak akan mengarang adegan.' };
+  }
+  const pola = POLA_KATEGORI[kategori] || POLA_KATEGORI.umum;
+  const target = TARGET_TOKOH[p.target] || TARGET_TOKOH['perempuan-hijab'];
+  return { jelas: true, kategori, subjenis: profil ? profil.kunci : kategori,
+    produk: profil ? profil.produk : nama,
+    masalah: (p.masalah || '').trim() || (profil ? profil.masalah : pola.masalah),
+    pemakai: profil ? profil.pemakai : target.peran.toLowerCase(),
+    tempat: profil ? profil.tempat : 'tempat pemakaian produknya',
+    aktivitas: profil ? profil.aktivitas : 'memakai produknya',
+    properti: profil ? profil.properti : ['produk aslinya'],
+    latar: profil ? profil.latar : 'latar sesuai pemakaian',
+    ikon: profil ? profil.ikon : 'kotak paket',
+    labelSituasi: profil ? profil.label : pola.inset,
+    hook: (p.hook || '').trim() || (profil ? profil.hook : pilihanHook({...p, kategori})[0]),
+    demo: profil ? profil.demo : pola.demo,
+    cta: ctaPlatform(p).narasi,
+    kataTerlarang: KATA_ASING[kategori] || [] };
+}
+function gerbangElemenAdegan(pemahaman, elemen) {
+  if (!pemahaman || !pemahaman.jelas)
+    return { ok: false, pesan: (pemahaman && pemahaman.pertanyaan) ||
+      'Pemahaman produk belum jelas; konfirmasi isi produk dulu.' };
+  for (const e of elemen || []) {
+    const t = String(e.teks || '').toLowerCase().replace(/[-_]/g, ' ');
+    const asing = pemahaman.kataTerlarang.find(k => t.includes(k));
+    if (asing) return { ok: false, pesan: 'Elemen adegan tidak nyambung produk: ' +
+      e.jenis + ' menyebut "' + asing + '", padahal produknya ' + pemahaman.produk +
+      ' (' + pemahaman.tempat + '). Render ditolak.' };
+  }
+  return { ok: true };
+}
 function pilihanHook(p) {
   const pola = POLA_KATEGORI[p.kategori] || POLA_KATEGORI.umum;
   const masalah = (p.masalah || pola.masalah).trim();
@@ -121,6 +203,10 @@ function hargaLisan(v) {
   return v;
 }
 function buatNaskahKartun(p) {
+  const pemahaman = pahamiProduk(p);
+  if (pemahaman.jelas) { p.pemahaman = pemahaman;
+    if (!p.hook) p.hook = pemahaman.hook;
+    if (!p.masalah) p.masalah = pemahaman.masalah; }
   const pola = POLA_KATEGORI[p.kategori] || POLA_KATEGORI.umum;
   const target = TARGET_TOKOH[p.target] || TARGET_TOKOH['perempuan-hijab'];
   p.target_tokoh = target.tokoh; p.tokoh_nama = target.nama; p.tokoh_peran = target.peran;
@@ -170,7 +256,7 @@ function buatNaskahKartun(p) {
       checklist: fakta.length ? fakta.slice(0, 4).map(f => f[0].toUpperCase() + f.slice(1))
                               : ['Foto produk asli', 'Harga + tanggal cek', 'Detail di listing'] },
     { beat: 'demo', judul: 'Tinggal Pakai', pembicara: 'utama',
-      narasi: pola.demo, kata_kunci: ['tinggal pakai', 'siap'],
+      narasi: (p.pemahaman && p.pemahaman.demo) || pola.demo, kata_kunci: ['tinggal pakai', 'siap'],
       demo_ganti: pola.demo_ganti, adegan: pola.demo_adegan },
     ...pola.situasi.map(s => ({ beat: 'pede', judul: `Transformasi ${s.pill}`,
       pembicara: 'utama', narasi: s.pede_narasi, kata_kunci: ['tetap', 'sekarang'],
@@ -929,7 +1015,7 @@ async function imporLinkOtomatis(urlMentah,onProgress,opts){
 }
 
 
-window.NHLokal={POLA_KATEGORI,pilihanHook,buatNaskah,buatNaskahKartun,ctaPlatform,
+window.NHLokal={POLA_KATEGORI,pahamiProduk,gerbangElemenAdegan,pilihanHook,buatNaskah,buatNaskahKartun,ctaPlatform,
   hargaLisan,saringBelumKonfirmasi,imporTeks,pahamiNarasi,parseScreenshot,
   ocrScreenshotBrowser,PRESET_GAYA_BAWAAN,analisisGayaBrowser,buatCaption,tanggalId,
   kenaliPlatform,parseIdLink,parseMetadataHtml,imporLinkOtomatis};
