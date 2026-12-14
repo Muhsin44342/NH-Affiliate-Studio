@@ -714,7 +714,223 @@ function buatCaption(p){
   return baris.join('\n');
 }
 
+const PLATFORM_TOKO=[
+ {id:'shopee',nama:'Shopee',domain:['shopee.co.id','s.shopee.co.id','shopee.com','shopee.sg','shopee.com.my','shopee.ph','shopee.vn','shopee.co.th','shopee.tw','shope.ee']},
+ {id:'tiktok',nama:'TikTok Shop',domain:['shop-id.tokopedia.com','shop.tiktok.com','tiktok.com','vt.tiktok.com','vm.tiktok.com']},
+ {id:'tokopedia',nama:'Tokopedia',domain:['tokopedia.com','tokopedia.link','tokopedia.co.id']},
+ {id:'lazada',nama:'Lazada',domain:['lazada.co.id','lazada.com','s.lazada.co.id','lazada.sg','lazada.com.my']},
+ {id:'blibli',nama:'Blibli',domain:['blibli.com','blib.li']},
+ {id:'bukalapak',nama:'Bukalapak',domain:['bukalapak.com','buka.lk']},
+ {id:'amazon',nama:'Amazon',domain:['amazon.com','amazon.co.id','amazon.sg','amzn.to','amzn.asia']},
+];
+function kenaliPlatform(urlMentah){
+ let u;try{u=new URL(urlMentah);}catch{return{id:'umum',nama:'Toko online umum',host:''};}
+ const host=u.hostname.toLowerCase().replace(/^www\./,'');
+ for(const p of PLATFORM_TOKO)
+  if(p.domain.some(d=>host===d||host.endsWith('.'+d)))
+   return{id:p.id,nama:p.nama,host};
+ return{id:'umum',nama:'Toko online umum',host};
+}
+function parseIdLink(urlMentah,platformId){
+ const hasil={};
+ let u;try{u=new URL(urlMentah);}catch{return hasil;}
+ const path=decodeURIComponent(u.pathname);
+ const q=u.searchParams;
+ let m;
+ if(platformId==='shopee'){
+  m=path.match(/\/(?:opaanlp|product)\/(\d+)\/(\d+)/)||path.match(/-i\.(\d+)\.(\d+)/);
+  if(m){hasil.toko_id=m[1];hasil.produk_id=m[2];}
+ }else if(platformId==='tiktok'||platformId==='tokopedia'){
+  m=path.match(/\/(?:view\/product|pdp\/[^/]+)\/(\d{6,})/);
+  if(m)hasil.produk_id=m[1];
+  m=path.match(/-(\d{10,})$/);
+  if(!hasil.produk_id&&m)hasil.produk_id=m[1];
+  const seg=path.split('/').filter(Boolean);
+  if(platformId==='tokopedia'&&seg.length>=2&&!/^(find|p|promo|discovery)$/.test(seg[0]))
+   hasil.toko_slug=seg[0];
+ }else if(platformId==='lazada'){
+  m=path.match(/-i(\d+)(?:-s(\d+))?/);
+  if(m){hasil.produk_id=m[1];if(m[2])hasil.sku_id=m[2];}
+ }else if(platformId==='blibli'){
+  m=path.match(/\/ps--([A-Za-z0-9-]+)/);
+  if(m)hasil.produk_id=m[1];
+ }else if(platformId==='bukalapak'){
+  const seg=path.split('/').filter(Boolean);
+  if(seg[0]==='p'&&seg.length>=3)hasil.toko_slug=seg[1];
+  m=path.match(/-(\d{6,})$/);if(m)hasil.produk_id=m[1];
+ }else if(platformId==='amazon'){
+  m=path.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i);
+  if(m)hasil.produk_id=m[1].toUpperCase();
+ }
+ if(q.get('shopid'))hasil.toko_id=q.get('shopid');
+ if(q.get('itemid'))hasil.produk_id=q.get('itemid');
+ return hasil;
+}
+function bersihTeks(s){
+ if(!s)return null;
+ const t=String(s).replace(/&amp;/g,'&').replace(/&quot;/g,'"')
+  .replace(/&#0?39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+  .replace(/\\u002F/g,'/').replace(/\s+/g,' ').trim();
+ return t||null;
+}
+function formatHarga(nilai,mataUang){
+ const n=Number(String(nilai).replace(/[^0-9.]/g,''));
+ if(!isFinite(n)||n<=0)return null;
+ const kode=(mataUang||'IDR').toUpperCase();
+ if(kode==='IDR')return 'Rp'+Math.round(n).toLocaleString('id-ID');
+ return kode+' '+n.toLocaleString('en-US');
+}
+function parseMetadataHtml(html,urlAkhir,platform){
+ const meta={};
+ for(const m of html.matchAll(/<meta[^>]+(?:property|name|itemprop)=["']([^"']+)["'][^>]+content=["']([^"']*)["']/gi))
+  meta[m[1].toLowerCase()]=m[2];
+ for(const m of html.matchAll(/<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name|itemprop)=["']([^"']+)["']/gi))
+  meta[m[2].toLowerCase()]=m[1];
+ let ld=null;
+ for(const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)){
+  try{const j=JSON.parse(m[1].trim());
+   const arr=Array.isArray(j)?j:(j['@graph']||[j]);
+   ld=arr.find(x=>x&&/product/i.test([].concat(x['@type']||'').join(' ')))||ld;}catch(e){}
+ }
+ const title=bersihTeks((html.match(/<title[^>]*>([^<]+)<\/title>/i)||[])[1]);
+ const offers=ld&&(Array.isArray(ld.offers)?ld.offers[0]:ld.offers);
+ const mataUang=(offers&&offers.priceCurrency)||meta['product:price:currency']||meta['og:price:currency']||'IDR';
+ const hargaLd=offers&&(offers.price||offers.lowPrice);
+ const hargaMeta=meta['product:price:amount']||meta['og:price:amount'];
+ const coretLd=offers&&offers.highPrice&&Number(offers.highPrice)>Number(hargaLd||0)?offers.highPrice:null;
+ const namaLd=ld&&bersihTeks(ld.name);
+ const namaOg=bersihTeks(meta['og:title']||meta['twitter:title']);
+ const namaJudul=title&&!/^(shopee|tokopedia|tiktok|lazada|blibli|bukalapak)\b/i.test(title)?title:null;
+ const penjual=ld&&((ld.seller&&(ld.seller.name||ld.seller))||(ld.brand&&(ld.brand.name||ld.brand)));
+ const tokoLd=bersihTeks(typeof penjual==='string'?penjual:null);
+ const siteName=bersihTeks(meta['og:site_name']);
+ const tokoUmum=siteName&&!/^(shopee|tokopedia|tiktok|shop \| tokopedia|lazada|blibli|bukalapak|amazon)/i.test(siteName)?siteName:null;
+ const gambarLd=ld&&(Array.isArray(ld.image)?(ld.image[0]&&(ld.image[0].url||ld.image[0])):ld.image);
+ let foto=bersihTeks(meta['og:image']||meta['twitter:image']||gambarLd);
+ if(!foto){const im=html.match(/<img[^>]+itemprop=["']image["'][^>]+src=["']([^"']+)["']/i)||
+   html.match(/<img[^>]+src=["']([^"']+)["'][^>]+itemprop=["']image["']/i)||
+   html.match(/<div[^>]+class=["'][^"']*(?:product|item)[^"']*["'][\s\S]{0,400}?<img[^>]+src=["']([^"']+)["']/i);
+  if(im)foto=bersihTeks(im[1]);}
+ if(foto&&urlAkhir){try{foto=new URL(foto,urlAkhir).href;}catch(e){}}
+ const deskripsi=bersihTeks((ld&&ld.description)||meta['og:description']||meta['twitter:description']||meta['description']);
+ const rating=ld&&ld.aggregateRating&&ld.aggregateRating.ratingValue;
+ const ulasan=ld&&ld.aggregateRating&&(ld.aggregateRating.reviewCount||ld.aggregateRating.ratingCount);
+ let varian=null;
+ if(ld&&Array.isArray(ld.hasVariant)&&ld.hasVariant.length)
+  varian=ld.hasVariant.map(v=>bersihTeks(v&&(v.name||v.color||v.size))).filter(Boolean).join(', ')||null;
+ if(!varian&&ld&&(ld.color||ld.size))
+  varian=[].concat(ld.color||[],ld.size||[]).join(', ')||null;
+ const micro={};
+ for(const m of html.matchAll(/itemprop=["'](name|price|priceCurrency|image|description)["'][^>]*(?:content=["']([^"']*)["'])?/gi))
+  if(m[2]&&!micro[m[1]])micro[m[1]]=m[2];
+ let hargaMicro=micro.price?formatHarga(micro.price,micro.priceCurrency||mataUang):null;
+ if(!hargaMicro){const pm=html.match(/itemprop=["']price["'][^>]*>\s*([^<]{1,30})</i)||
+   html.match(/class=["'][^"']*price[^"']*["'][^>]*>\s*([£$€]|Rp)\s?([\d.,]+)/i);
+  if(pm){const teksHarga=pm[2]?pm[1]+pm[2]:pm[1];
+   const mm=teksHarga.match(/([£$€]|Rp)\s?([\d.,]+)/);
+   if(mm)hargaMicro=formatHarga(mm[2].replace(/\.(?=\d{3}\b)/g,'').replace(',','.') ,
+     mm[1]==='£'?'GBP':mm[1]==='$'?'USD':mm[1]==='€'?'EUR':'IDR');}}
+ const hargaTeks=!hargaLd&&!hargaMeta&&!hargaMicro?parseHargaTeks(deskripsi):null;
+ return{
+  nama:field(namaLd||namaOg||namaJudul,
+   namaLd?'JSON-LD produk':namaOg?'OpenGraph halaman':'judul halaman',
+   namaLd||namaOg?'jelas':'ragu'),
+  toko:field(tokoLd||tokoUmum,
+   tokoLd?'JSON-LD penjual/brand':'nama situs halaman',
+   tokoLd?'jelas':'ragu'),
+  harga:field(formatHarga(hargaLd||hargaMeta,mataUang)||hargaMicro||hargaTeks,
+   hargaLd?'JSON-LD offers':hargaMeta?'metadata harga halaman':hargaMicro?'microdata harga halaman':'teks deskripsi halaman',
+   hargaLd||hargaMeta||hargaMicro?'jelas':'ragu'),
+  harga_coret:field(formatHarga(coretLd,mataUang),'JSON-LD offers (harga tertinggi)','ragu'),
+  foto:field(foto,'OpenGraph/JSON-LD foto produk','jelas'),
+  varian:field(varian,'JSON-LD varian produk','ragu'),
+  deskripsi:field(deskripsi,'metadata halaman','ragu'),
+  rating:field(rating?('Rating '+rating+' dari listing') :null,'JSON-LD aggregateRating','ragu'),
+  terjual:field(ulasan?(ulasan+' ulasan/penilaian di listing'):null,'JSON-LD reviewCount (bukan selalu terjual)','ragu'),
+  mata_uang:mataUang,
+ };
+}
+function ogInfoDariLink(urlMentah){
+ try{
+  const u=new URL(urlMentah);const raw=u.searchParams.get('og_info');
+  if(!raw)return null;
+  const j=JSON.parse(raw);
+  return{nama:bersihTeks(j.title),foto:bersihTeks(j.image)};
+ }catch(e){return null;}
+}
+const PROXY_CORS=[
+ {nama:'proxy CORS allorigins',buat:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},
+ {nama:'proxy CORS codetabs',buat:u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)},
+ {nama:'proxy CORS corsproxy.io',buat:u=>'https://corsproxy.io/?url='+encodeURIComponent(u)},
+ {nama:'proxy CORS cors.lol',buat:u=>'https://api.cors.lol/?url='+encodeURIComponent(u)},
+];
+async function ambilHalamanBrowser(url,onProgress,fetchImpl){
+ const jalur=[{nama:'langsung dari browser',buat:u=>u}].concat(PROXY_CORS);
+ const gagal=[];
+ for(const j of jalur){
+  if(onProgress)onProgress('Mengambil halaman produk ('+j.nama+')…');
+  try{
+   const ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+   const timer=ctrl?setTimeout(()=>ctrl.abort(),10000):null;
+   const r=await fetchImpl(j.buat(url),ctrl?{signal:ctrl.signal}:undefined);
+   if(timer)clearTimeout(timer);
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const html=await r.text();
+   if(!html||html.length<200)throw new Error('halaman kosong');
+   return{html:html.slice(0,1500000),urlAkhir:r.url||url,jalur:j.nama};
+  }catch(e){gagal.push(j.nama+': '+(e&&e.message?e.message:e));}
+ }
+ return{html:null,urlAkhir:url,jalur:null,gagal};
+}
+async function imporLinkOtomatis(urlMentah,onProgress,opts){
+ opts=opts||{};
+ const fetchImpl=opts.fetchImpl||((typeof fetch!=='undefined')?fetch:null);
+ let url;try{url=new URL(String(urlMentah||'').trim());}catch(e){throw new Error('Link tidak valid — tempel link produk lengkapnya.');}
+ if(!/^https?:$/.test(url.protocol))throw new Error('Link harus http/https.');
+ const platform=kenaliPlatform(url.href);
+ if(onProgress)onProgress('Mengenali platform: '+platform.nama+'…');
+ const idsAwal=parseIdLink(url.href,platform.id);
+ const ogInfo=ogInfoDariLink(url.href);
+ const peringatan=[];
+ let fields=null,urlAkhir=url.href,jalur=null;
+ if(fetchImpl){
+  const ambil=await ambilHalamanBrowser(url.href,onProgress,fetchImpl);
+  urlAkhir=ambil.urlAkhir||url.href;jalur=ambil.jalur;
+  if(ambil.html){
+   if(onProgress)onProgress('Membaca nama, harga, foto, dan toko dari halaman…');
+   fields=parseMetadataHtml(ambil.html,urlAkhir,platform);
+  }else{
+   peringatan.push('Halaman '+platform.nama+' tidak bisa diambil dari browser ini ('+
+    (ambil.gagal||[]).join('; ')+'). Itu perlindungan toko/CORS dan tidak dibypass.');
+  }
+ }
+ if(!fields)fields={nama:field(null,'',''),toko:field(null,'',''),harga:field(null,'',''),
+  harga_coret:field(null,'',''),foto:field(null,'',''),varian:field(null,'',''),
+  deskripsi:field(null,'',''),rating:field(null,'',''),terjual:field(null,'','')};
+ const ids=Object.assign({},idsAwal,parseIdLink(urlAkhir,platform.id));
+ if(ogInfo){
+  if(!fields.nama.nilai)fields.nama=field(ogInfo.nama,'parameter og_info di link bagikan','jelas');
+  if(!fields.foto.nilai)fields.foto=field(ogInfo.foto,'parameter og_info di link bagikan','jelas');
+ }
+ if(!fields.toko.nilai&&ids.toko_slug)
+  fields.toko=field(ids.toko_slug,'nama toko di alamat link','ragu');
+ if(!fields.toko.nilai&&ids.toko_id)
+  fields.toko=field('ID toko '+ids.toko_id+' ('+platform.nama+')','ID toko di alamat link','ragu');
+ const terbaca=['nama','harga','foto','toko'].filter(k=>fields[k]&&fields[k].nilai).length;
+ if(terbaca<2)peringatan.push('Info yang terbaca dari link '+platform.nama+
+  ' masih sedikit'+(ids.produk_id?' (ID produk '+ids.produk_id+' terbaca dari link)':'')+
+  '. Lanjut satu ketukan: baca screenshot listing atau tempel teks deskripsinya — data yang sudah terisi tidak hilang.');
+ if(onProgress)onProgress('Selesai — periksa dan konfirmasi tiap kolom.');
+ return{ok:true,platform:platform.nama,platform_id:platform.id,ids,
+  url_akhir:urlAkhir,jalur:jalur||'tanpa ambil halaman',
+  tanggal_ambil:new Date().toISOString(),
+  tanggal_cek:tanggalId(new Date()),peringatan,fields,
+  catatan:'Draf dari link '+platform.nama+' ('+(jalur||'ID link saja')+'). Periksa & konfirmasi tiap kolom sebelum dipakai; harga bisa berubah.'};
+}
+
+
 window.NHLokal={POLA_KATEGORI,pilihanHook,buatNaskah,buatNaskahKartun,ctaPlatform,
   hargaLisan,saringBelumKonfirmasi,imporTeks,pahamiNarasi,parseScreenshot,
-  ocrScreenshotBrowser,PRESET_GAYA_BAWAAN,analisisGayaBrowser,buatCaption,tanggalId};
+  ocrScreenshotBrowser,PRESET_GAYA_BAWAAN,analisisGayaBrowser,buatCaption,tanggalId,
+  kenaliPlatform,parseIdLink,parseMetadataHtml,imporLinkOtomatis};
 })();

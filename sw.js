@@ -1,4 +1,4 @@
-const C='nh-affiliate-v7-sederhana-hitam-emas';
+const C='nh-affiliate-v8-impor-link-otomatis';
 const C_OCR='nh-ocr-cdn-v1';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>
   c.addAll(['.','index.html','manifest.webmanifest','browser-render.js','nh-lokal.js','presenter-hidup.js','sederhana.js','icon.svg','icon-192.png','icon-512.png'])));});

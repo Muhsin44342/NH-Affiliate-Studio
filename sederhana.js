@@ -84,7 +84,7 @@
     [/Beat /g, 'Adegan '], [/ beat /g, ' adegan '], [/beat/g, 'adegan'],
     [/Storyboard/g, 'Susunan Adegan'], [/storyboard/g, 'susunan adegan'],
     [/Render di Browser Ini \(Mandiri\)/g, 'Buat Video Sekarang'],
-    [/Mesin Render Browser Mandiri \(tanpa server\)/g, 'Buat Video di Tablet Ini'],
+    [/Mesin Render Browser Mandiri \(tanpa server\)/g, 'Buat Video Sekarang'],
     [/Render Video 9:16 \+ QC Frame Ketat/g, 'Buat Video Kualitas Penuh (server)'],
     [/Render & QC/g, 'Buat Video'], [/Render/g, 'Buat Video'], [/render/g, 'buat video'],
     [/OCR/g, 'baca screenshot'],
@@ -238,7 +238,7 @@
       kumpul.forEach(function (n) { lan4.appendChild(n); });
     }
     var btnBrowser = $('btnRenderBrowser'), hasilBrowser = $('hasilBrowser');
-    var renderJudul = Array.prototype.find.call(document.querySelectorAll('h3'), function (h) { return /Buat Video di Tablet|Mesin Render/i.test(h.textContent); });
+    var renderJudul = Array.prototype.find.call(document.querySelectorAll('h3'), function (h) { return /Buat Video Sekarang|Mesin Render/i.test(h.textContent); });
     if (renderJudul) {
       var p = renderJudul.nextElementSibling;
       secVideo.insertBefore(renderJudul, secVideo.children[1] || null);
@@ -285,11 +285,11 @@
     var metaTema = document.querySelector('meta[name="theme-color"]');
     if (metaTema) metaTema.setAttribute('content', '#050505');
     var hp = document.querySelector('header p');
-    if (hp) hp.textContent = 'Buat video jualan affiliate dalam 4 langkah mudah. Gratis, langsung dari tablet ini.';
+    if (hp) hp.textContent = 'Buat video jualan affiliate dalam 4 langkah mudah. Gratis, langsung dari perangkat ini.';
     var badge = $('modeBadge');
     if (badge) {
       var rapikanBadge = function () {
-        if (/Pages Mandiri/.test(badge.textContent)) badge.textContent = '📱 Jalan langsung di tablet ini';
+        if (/Pages Mandiri/.test(badge.textContent)) badge.textContent = '📱 Mode Mandiri';
         else if (/Mode server/.test(badge.textContent)) badge.textContent = '🖥️ Terhubung ke server pendamping';
       };
       rapikanBadge();
