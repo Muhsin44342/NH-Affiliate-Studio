@@ -1,4 +1,4 @@
-const C='nh-affiliate-v12-gerak-hidup';
+const C='nh-affiliate-v13-aksi-berurutan';
 const C_OCR='nh-ocr-cdn-v1';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>
   c.addAll(['.','index.html','manifest.webmanifest','motion-fx.js','hidup-fx.js','browser-render.js','nh-lokal.js','presenter-hidup.js','sederhana.js','icon.svg','icon-192.png','icon-512.png'])));});

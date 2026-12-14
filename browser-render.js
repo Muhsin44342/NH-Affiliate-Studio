@@ -345,9 +345,53 @@
     demo: [0.5, 0.62, 0.5, 0.40, 1.22], pede: [0.5, 0.52, 0.5, 0.34, 1.16],
     harga: [0.5, 0.40, 0.5, 0.34, 1.14], cta: [0.5, 0.44, 0.5, 0.34, 1.15],
     checklist: [0.5, 0.42, 0.5, 0.38, 1.12], podium: [0.5, 0.46, 0.5, 0.40, 1.12] };
+
+  function urutanKeyframe(p, n) {
+    const seg = 1 / n;
+    const i = Math.min(n - 1, Math.floor(Math.min(0.9999, Math.max(0, p)) / seg));
+    const lokal = Math.min(1, Math.max(0, (p - i * seg) / seg));
+    const campur = (i < n - 1 && lokal > 0.55) ? ease((lokal - 0.55) / 0.45) : 0;
+    return { i, j: Math.min(n - 1, i + 1), lokal, campur };
+  }
+  function cropPose(beat, img, p, zoomTambah, fyGeser) {
+    const fk = FOKUS[beat.beat] || FOKUS.situasi;
+    const ep = ease(Math.min(1, Math.max(0, p)));
+    const fx = (beat.fx != null ? beat.fx : fk[0] + (fk[2] - fk[0]) * ep);
+    const fy = (beat.fy != null ? beat.fy : fk[1] + (fk[3] - fk[1]) * ep) + (fyGeser || 0);
+    const zoom = (1.04 + (fk[4] - 1.04) * ep) * (zoomTambah || 1);
+    let cw = Math.min(img.width, img.height * 9 / 16), ch = cw * 16 / 9;
+    if (ch > img.height) { ch = img.height; cw = ch * 9 / 16; }
+    cw /= zoom; ch /= zoom;
+    const cx = Math.min(Math.max(fx * img.width, cw / 2), img.width - cw / 2);
+    const cy = Math.min(Math.max(fy * img.height, ch / 2), img.height - ch / 2);
+    return { x: cx - cw / 2, y: cy - ch / 2, w: cw, h: ch };
+  }
+  function gambarUrutanAksi(ctx, beat, imgs, p, t, kategori, fotoImg, amp) {
+    const u = urutanKeyframe(p, imgs.length);
+    const fyGeser = Math.sin(Math.min(1, p) * Math.PI) * 0.05;
+    const napas = 1 + 0.004 * Math.sin(t * 1.7); // napas sangat halus saja
+    const pose = (img, skala, geserX, alpha) => {
+      const crop = cropPose(beat, img, p, skala * napas, fyGeser);
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, geserX, 0, W, H);
+      ctx.restore();
+      return crop;
+    };
+    const cropKini = pose(imgs[u.i], 1 + 0.045 * u.lokal, 0, 1);
+    if (u.campur > 0) {
+      pose(imgs[u.j], 1.075 - 0.055 * u.campur, (1 - u.campur) * 34, u.campur);
+    }
+    presenterHidup(ctx, imgs[u.i], cropKini, t, amp || 0, beat);
+    if (window.NHHidupFX)
+      window.NHHidupFX.elemenKategori(ctx, W, H, t, p, beat, kategori, amp || 0);
+    if (['harga','podium','checklist'].includes(beat.beat)) elemenBeat(ctx, beat, fotoImg, p);
+  }
   function gambarAdegan(ctx, beat, img, p, t, fotoImg, amp) {
     const kategori = beat._kategori || beat.kategoriProduk || 'umum';
-    if (img) {
+    if (Array.isArray(img) && img.length > 1) {
+      gambarUrutanAksi(ctx, beat, img, p, t, kategori, fotoImg, amp);
+    } else if (img) {
+      if (Array.isArray(img)) img = img[0];
       const ph = window.NH_PRESENTER;
       const hidup = !ph || ph.aktif !== false;
       const fk = FOKUS[beat.beat] || FOKUS.situasi;
@@ -524,12 +568,20 @@
       }
     }
     if (window.NHMotionFX) await window.NHMotionFX.fontSiap();
-    const imgs = await Promise.all(beats.map(b => b.img ? muatGambar(b.img).catch(() => null) : null));
+    const imgs = await Promise.all(beats.map(async b => {
+      const urutan = (b.keyframes && b.keyframes.length > 1) ? b.keyframes.slice(0, 4)
+        : (b.img ? [b.img] : []);
+      if (!urutan.length) return null;
+      const termuat = (await Promise.all(urutan.map(src => muatGambar(src).catch(() => null)))).filter(Boolean);
+      if (!termuat.length) return null;
+      b._aksiBerurutan = termuat.length > 1;
+      return termuat.length > 1 ? termuat : termuat[0];
+    }));
     const idxTokoh = imgs.findIndex(Boolean);
     if (idxTokoh >= 0) {
       beats.forEach((b, i) => {
         if (!imgs[i]) {
-          imgs[i] = imgs[idxTokoh];
+          imgs[i] = Array.isArray(imgs[idxTokoh]) ? imgs[idxTokoh][0] : imgs[idxTokoh];
           b._cadanganTokoh = true;
           b._variasi = i;
           if (b.fx == null) b.fx = beats[idxTokoh].fx;
@@ -537,7 +589,7 @@
         }
       });
     }
-    const fotos = await Promise.all(beats.map(b => (b.foto && (!b.img || b._cadanganTokoh)) ? muatGambar(b.foto).catch(() => null) : null));
+    const fotos = await Promise.all(beats.map(b => (b.foto && ((!b.img && !(b.keyframes && b.keyframes.length)) || b._cadanganTokoh)) ? muatGambar(b.foto).catch(() => null) : null));
     let durasi = beats.map(b => Math.max(2.4, (b.narasi || '').length / 13));
     let audioCtx = null, audioSrc = null, dest = null, analyser = null;
     if (opts.audioDataUrl) {
@@ -616,5 +668,5 @@
     return { blob: new Blob(chunks, { type: mime.split(';')[0] }),
              mime, durasi: total, ekstensi: mime.includes('mp4') ? 'mp4' : 'webm' };
   }
-  window.NHBrowserRender = { render, _gambarAdegan: gambarAdegan, _overlay: overlay, _muatGambar: muatGambar, _validasiTanda: validasiTanda, _cekPikselWajah: cekPikselWajah, _subtitleRingkas: subtitleRingkas, _labelPenonton: LABEL, _gerbangAdeganProduk: gerbangAdeganProduk };
+  window.NHBrowserRender = { render, _gambarAdegan: gambarAdegan, _overlay: overlay, _muatGambar: muatGambar, _validasiTanda: validasiTanda, _cekPikselWajah: cekPikselWajah, _subtitleRingkas: subtitleRingkas, _labelPenonton: LABEL, _gerbangAdeganProduk: gerbangAdeganProduk, _urutanKeyframe: urutanKeyframe };
 })();
