@@ -1,4 +1,4 @@
-const C='nh-affiliate-v23-multi-ai-login';
+const C='nh-affiliate-v24-matriks-semua-produk';
 const C_OCR='nh-ocr-cdn-v1';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>
   c.addAll(['.','index.html','manifest.webmanifest','filmcraft-fx.js','motion-fx.js','hidup-fx.js','rig-presenter.js','paket-sari.js','browser-render.js','nh-lokal.js','presenter-hidup.js','sederhana.js','multi-ai.js','icon.svg','icon-192.png','icon-512.png'])));});

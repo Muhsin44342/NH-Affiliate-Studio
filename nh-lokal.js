@@ -127,6 +127,12 @@ const PROFIL_PRODUK = [
    properti:['botol serum','cermin rias','tas makeup'], latar:'meja rias terang',
    ikon:'botol serum', label:'Wajah kusam pas penting?',
    hook:'Wajah kusam pas lagi penting?!', demo:'Pakai sesuai petunjuk, lalu berangkat.' },
+ { kunci:'organizer-umum', kategori:'umum', kata:['organizer','tas serbaguna','kotak penyimpanan','rak serbaguna'],
+   produk:'produk serbaguna', masalah:'barang berantakan dan susah dicari pas dibutuhkan',
+   pemakai:'pengguna aktif', tempat:'rumah, tempat pemakaian produknya', aktivitas:'merapikan dan memakai produknya',
+   properti:['produk aslinya','tas'], latar:'ruangan terang',
+   ikon:'kotak paket', label:'Barang berantakan lagi?',
+   hook:'Barang berantakan, susah dicari pas dibutuhkan?!', demo:'Tinggal pakai, semuanya jadi rapi.' },
 ];
 const KATA_ASING = { fashion:['piring','wastafel','sabun cuci','ketiak','deodoran'],
   dapur:['gamis','lemari pakaian','ketiak','deodoran','cermin rias'],
@@ -141,7 +147,7 @@ function pahamiProduk(p) {
   const profil = PROFIL_PRODUK.find(pr => pr.kata.some(k => teks.includes(k)));
   const kategori = p.kategori && p.kategori !== 'umum' ? p.kategori
     : (profil ? profil.kategori : null);
-  if (!nama || !kategori || (!profil && kategori === 'umum')) {
+  if (!nama || !kategori || (!profil && kategori === 'umum' && !(p.deskripsi||'').trim() && !(p.fakta||[]).length)) {
     return { jelas: false, perluKonfirmasi: true, kategori: kategori || null,
       pertanyaan: 'Isi produk belum cukup jelas untuk menyusun adegan yang nyambung. ' +
         'Konfirmasi dulu: produk ini apa, dipakai untuk apa, dan siapa pemakainya? ' +
@@ -234,7 +240,7 @@ function buatCeritaProduk(p, pemahaman) {
   const cta = ctaPlatform(p);
   const tgl = String(p.tanggal_cek || '').replace(/\s+\d{4}$/, '');
   const hargaScene = p.harga
-    ? { beat:'harga', gestur:'harga', judul:'Harganya?',
+    ? { beat:'harga', gestur:'harga', judul:'Harganya?', harga:p.harga, contoh:!!p.contoh,
         narasi: (p.contoh ? 'Harga contohnya cuma ' : 'Harganya? Cuma ') +
           hargaLisan(p.harga) + ' aja!' +
           (p.harga_coret ? ' Dari ' + hargaLisan(p.harga_coret) + '.' : '') +
@@ -323,6 +329,9 @@ function buatCeritaProduk(p, pemahaman) {
       S({beat:'situasi', gestur:'panik', judul:'Takut Bau Badan',
          narasi:'Angkat tangan saja ragu, takut bau badan kecium!',
          labelPenonton:'Angkat tangan ragu...', properti:'tas', latar:'tempat aktivitas'}),
+      S({beat:'akibat', gestur:'panik', judul:'Orang Menjauh',
+         narasi:'Dekat orang jadi waswas, fokus kerja buyar. Duh!',
+         labelPenonton:'Duh, waswas...', properti:'tas', latar:'tempat aktivitas'}),
       S({beat:'solusi', gestur:'tunjuk-produk', judul:'Roll On Ini',
          narasi:'Eits, tenang! Ini ' + nama + '!',
          labelPenonton:'Coba roll on ini!', properti:'botol roll on', latar:'kamar pagi hari'}),
@@ -341,10 +350,16 @@ function buatCeritaProduk(p, pemahaman) {
       S({beat:'hook', gestur:'panik', judul:'Gelap Gulita',
          narasi:'Malam-malam gelap, ribet cari saklar?!',
          labelPenonton:'Gelap, cari saklar...', properti:'dinding lorong', latar:'lorong rumah malam'}),
+      S({beat:'situasi', gestur:'panik', judul:'Meraba Dinding',
+         narasi:'Meraba dinding cari saklar, takut kesandung barang!',
+         labelPenonton:'Meraba-raba...', properti:'dinding lorong', latar:'lorong rumah malam'}),
+      S({beat:'akibat', gestur:'panik', judul:'Hampir Kesandung',
+         narasi:'Hampir kesandung di tangga, malam-malam jadi waswas. Duh!',
+         labelPenonton:'Duh, waswas...', properti:'tangga rumah', latar:'lorong rumah malam'}),
       S({beat:'solusi', gestur:'tunjuk-produk', judul:'Lampu Sensor Ini',
          narasi:'Eits, tenang! Pasang ' + nama + ' ini!',
          labelPenonton:'Coba lampu ini!', properti:'lampu sensor', latar:'lorong rumah'}),
-      S({beat:'demo', gestur:'berangkat', judul:'Lewat Menyala',
+      S({beat:'demo', gestur:'lewat-lampu', judul:'Lewat Menyala',
          narasi:'Lewat saja di depannya, lampunya menyala sendiri!',
          labelPenonton:'Lewat, langsung menyala', properti:'lampu sensor menyala', latar:'lorong rumah'}),
       S({beat:'pede', gestur:'jempol', judul:'Malam Tenang',
@@ -356,9 +371,15 @@ function buatCeritaProduk(p, pemahaman) {
     ];
   } else if (pemahaman.subjenis === 'skincare') {
     scenes = [
-      S({beat:'hook', gestur:'pilih-baju', judul:'Wajah Kusam',
+      S({beat:'hook', gestur:'cermin-wajah', judul:'Wajah Kusam',
          narasi:'Wajah kusam pas lagi penting?! Acara besok pula!',
          labelPenonton:'Wajah kusam pas penting?', properti:'cermin rias', latar:'meja rias terang'}),
+      S({beat:'situasi', gestur:'cermin-wajah', judul:'Bolak-balik Cermin',
+         narasi:'Bolak-balik ke cermin, makeup saja terasa kurang nempel!',
+         labelPenonton:'Bolak-balik cermin...', properti:'cermin rias', latar:'meja rias terang'}),
+      S({beat:'akibat', gestur:'panik', judul:'Minder Foto',
+         narasi:'Foto bareng jadi minder, pengin sembunyi di belakang. Duh!',
+         labelPenonton:'Duh, minder...', properti:'tas makeup', latar:'kamar terang'}),
       S({beat:'solusi', gestur:'tunjuk-produk', judul:'Perawatan Ini',
          narasi:'Eits, tenang! Ini ' + nama + '!',
          labelPenonton:'Coba yang ini!', properti:'botol serum', latar:'meja rias terang'}),
@@ -370,6 +391,30 @@ function buatCeritaProduk(p, pemahaman) {
          labelPenonton:'Berangkat pede!', properti:'tas makeup', latar:'kamar terang'}),
       ...podiumScene,
       S(checklistScene(['Cek kandungan di listing','Cek cara pakai di listing','Cek harga terbaru'])),
+      S(hargaScene), S(ctaScene),
+    ];
+  } else {
+    scenes = [
+      S({beat:'hook', gestur:'panik', judul:'Masalahnya',
+         narasi:pemahaman.hook, labelPenonton:pemahaman.labelSituasi,
+         properti:pemahaman.properti.join(', '), latar:pemahaman.latar}),
+      S({beat:'situasi', gestur:'situasi', judul:'Situasinya',
+         narasi:'Sering ' + pemahaman.masalah + ', repot sendiri!',
+         labelPenonton:'Pernah ngalamin?', properti:pemahaman.properti.join(', '), latar:pemahaman.latar}),
+      S({beat:'akibat', gestur:'panik', judul:'Akibatnya',
+         narasi:'Bolak-balik repot, waktu kebuang. Duh!',
+         labelPenonton:'Duh, ribetnya...', properti:pemahaman.properti.join(', '), latar:pemahaman.latar}),
+      S({beat:'solusi', gestur:'tunjuk-produk', judul:'Solusinya',
+         narasi:'Eits, tenang! Ini ' + nama + '!',
+         labelPenonton:'Coba yang ini!', properti:'produk aslinya', latar:pemahaman.latar}),
+      S({beat:'demo', gestur:'demo', judul:'Cara Pakainya',
+         narasi:pemahaman.demo, labelPenonton:templateDemoBaku(pemahaman.kategori).labelPenonton,
+         properti:'produk aslinya', latar:pemahaman.latar}),
+      S({beat:'pede', gestur:'jempol', judul:'Jadi Praktis',
+         narasi:'Jadi lebih praktis, siap beraktivitas!',
+         labelPenonton:'Jadi lebih praktis', properti:'produk aslinya', latar:pemahaman.latar}),
+      ...podiumScene,
+      S(checklistScene(['Cek detail di listing','Cek cara pakai di listing','Cek harga terbaru'])),
       S(hargaScene), S(ctaScene),
     ];
   }

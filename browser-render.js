@@ -154,7 +154,7 @@
     }
     ctx.textAlign = 'center';
     if (beat.beat === 'checklist') {
-      const items = ['Kata deskripsinya', 'Cek faktanya', 'Baru putuskan'];
+      const items = (beat.checklist && beat.checklist.length ? beat.checklist.slice(0,3) : ['Kata deskripsinya', 'Cek faktanya', 'Baru putuskan']);
       items.forEach((it, i) => {
         const y = 212 + i * 70;
         ctx.fillStyle = 'rgba(255,255,255,.94)'; rr(ctx, 130, y, 460, 60, 30); ctx.fill();

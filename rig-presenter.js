@@ -226,11 +226,21 @@
       ctx.fillStyle = '#fff'; rr(ctx, -25, -24, 50, 84, 12); ctx.fill();
       ctx.fillStyle = '#f6a5c0'; ctx.beginPath(); ctx.arc(0, 8, 17, 0, 7); ctx.fill();
     } else if (kategori === 'elektronik') {
-      ctx.fillStyle = '#334155'; rr(ctx, -53, -98, 106, 210, 27); ctx.fill();
-      ctx.fillStyle = grad(ctx, 0, -84, 0, 70, [[0, '#e0f2fe'], [1, '#bae6fd']]);
-      rr(ctx, -41, -84, 82, 152, 17); ctx.fill();
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -8, 25, 0, 7); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 90, 9, 0, 7); ctx.fill();
+      const sinar = ctx.createRadialGradient(0, -30, 8, 0, -30, 118);
+      sinar.addColorStop(0, 'rgba(250,204,21,.55)'); sinar.addColorStop(1, 'rgba(250,204,21,0)');
+      ctx.fillStyle = sinar; ctx.beginPath(); ctx.arc(0, -30, 118, 0, 7); ctx.fill();
+      ctx.fillStyle = '#475569'; rr(ctx, -58, -112, 116, 196, 52); ctx.fill();
+      ctx.fillStyle = grad(ctx, 0, -96, 0, 30, [[0, '#fef9c3'], [1, '#fde68a']]);
+      ctx.beginPath(); ctx.ellipse(0, -32, 42, 62, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(0, -32, 17, 0, 7); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(0, 52, 11, 0, 7); ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, 52, 5, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(245,158,11,.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      for (const a of [-0.9,-0.45,0,0.45,0.9]) {
+        ctx.beginPath();
+        ctx.moveTo(Math.sin(a)*66, -32-Math.cos(a)*66);
+        ctx.lineTo(Math.sin(a)*86, -32-Math.cos(a)*86); ctx.stroke();
+      }
     } else {
       ctx.fillStyle = grad(ctx, -60, 0, 60, 0, [[0, '#dda26b'], [1, '#c98d5e']]);
       rr(ctx, -59, -32, 118, 144, 13); ctx.fill();
@@ -473,11 +483,34 @@
       }
       case 'oles': {
         const w = (t / 1.4) * Math.PI * 2;
-        G.kiri = campur(netralK, { x: 238, y: 700 }); G.modeKiri = 'pegang';
-        G.kanan = campur(netralR, { x: 402 + Math.cos(w) * 26, y: 618 + Math.sin(w) * 34 });
-        G.modeKanan = 'pegang'; G.botolTuang = kategori === 'perawatan';
-        G.produkTampil = kategori !== 'perawatan';
+        if (kategori === 'perawatan') {
+          G.kiri = campur(netralK, { x: 168, y: 402 + Math.sin(t*2)*6 }); G.modeKiri = 'terbuka';
+          G.kanan = campur(netralR, { x: 228 + Math.cos(w) * 12, y: 632 + Math.sin(w) * 22 });
+          G.modeKanan = 'pegang'; G.botolTuang = true; G.produkTampil = false; G.sudutKanan = -0.5;
+          G.tatap = { x: -0.7, y: 0.35 };
+        } else {
+          G.kiri = campur(netralK, { x: 238, y: 716 }); G.modeKiri = 'pegang';
+          G.kanan = campur(netralR, { x: 408 + Math.cos(w) * 10, y: 452 + Math.sin(w) * 16 });
+          G.modeKanan = 'pegang'; G.produkTampil = true; G.produkX = 238; G.produkY = 640; G.produkSkala = 0.72;
+          G.tatap = { x: 0.5, y: -0.2 };
+        }
         G.ekspresi = 'fokus'; G.kepala = 0.05;
+        break;
+      }
+      case 'cermin-wajah': {
+        G.kiri = campur(netralK, { x: 238, y: 486 + Math.sin(t*2.2)*6 }); G.modeKiri = 'pegang';
+        G.kanan = campur(netralR, { x: 398, y: 486 + Math.cos(t*2.2)*6 }); G.modeKanan = 'pegang';
+        G.produkTampil = false; G.ekspresi = 'bingung'; G.kepala = -0.05 + Math.sin(t*1.4)*0.03;
+        break;
+      }
+      case 'lewat-lampu': {
+        G.jalan = 1;
+        const langkah = Math.sin(t * 5.2);
+        G.kiri = campur(netralK, { x: 186 + langkah * 22, y: 776 + Math.abs(Math.cos(t * 5.2)) * 8 });
+        G.kanan = campur(netralR, { x: 452 - langkah * 22, y: 776 + Math.abs(Math.sin(t * 5.2)) * 8 });
+        G.tas = false; G.produkTampil = true; G.produkX = 590; G.produkY = 470; G.produkSkala = 0.92;
+        G.tatap = { x: 0.9, y: -0.4 };
+        G.ekspresi = 'semangat'; G.kepala = 0.06; G.badan = -0.012;
         break;
       }
       case 'angkat-bersih': {
@@ -1068,7 +1101,7 @@
         G._mulutBotol = mulut; G._spons = { x: sponsX, y: sponsY };
       } else {
         ctx.save(); ctx.translate(sp.x, sp.y);
-        ctx.rotate(0.35); ctx.scale(0.6, 0.6); ctx.translate(0, -30);
+        ctx.rotate(kategori === 'perawatan' ? -0.42 : 0.35); ctx.scale(0.52, 0.52); ctx.translate(0, kategori === 'perawatan' ? -6 : -30);
         propertiProduk(ctx, 0, 0, 1, kategori, beat.warnaGaun);
         ctx.restore();
       }
