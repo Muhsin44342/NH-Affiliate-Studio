@@ -420,19 +420,16 @@
       html += '<p>Mode tamu: aplikasi tetap jalan gratis. Masuk/daftar supaya kunci API & pilihan AI ' +
         'tersimpan terenkripsi per pengguna di perangkat ini. Ini akun lokal, bukan akun cloud.</p>' +
         '<button class="big" id="aiGoogle" type="button">🔵 Masuk dengan Google</button>' +
-        '<button class="big ghost" id="aiApple" type="button">🍎 Masuk dengan Apple</button>' +
-        '<p><small><b>Penting, biar tidak salah paham:</b> masuk dengan Google/Apple hanya untuk login aplikasi ini. ' +
+        '<p><small><b>Penting, biar tidak salah paham:</b> masuk dengan Google hanya untuk login aplikasi ini. ' +
         'Itu <b>tidak otomatis</b> membuka generate Gemini/ChatGPT. Gemini generate butuh kunci Gemini dari AI Studio ' +
         '(gratis dibuat sekali, tempel sekali di bawah, tersimpan terenkripsi). ChatGPT tidak menyediakan login ' +
         'pihak ketiga untuk generate — jalurnya kunci OpenAI. Kami tidak mengambil sesi/cookie akunmu.</small></p>' +
-        '<details class="lanjutan"><summary>Pengaturan login Google/Apple (sekali saja)</summary>' +
+        '<details class="lanjutan"><summary>Pengaturan login Google (sekali saja)</summary>' +
         '<p><small>Login Google butuh Client ID dari Google Cloud Console (atau aktifkan Google di Supabase proyekmu). ' +
-        'Login Apple butuh Services ID dari akun Apple Developer + verifikasi domain. Tempel di sini bila sudah punya; ' +
+        'Tempel di sini bila sudah punya; ' +
         'tanpa itu tombolnya menjelaskan, bukan login palsu.</small></p>' +
         '<label>Google Client ID</label><input id="aiGoogleClientId" placeholder="xxxx.apps.googleusercontent.com" value="' +
         esc(localStorage.getItem('nh-google-client-id') || '') + '">' +
-        '<label>Apple Services ID</label><input id="aiAppleServicesId" placeholder="com.contoh.nhaffiliate" value="' +
-        esc(localStorage.getItem('nh-apple-services-id') || '') + '">' +
         '<button class="big ghost" id="aiSimpanLoginCfg" type="button">Simpan Pengaturan Login</button></details>' +
         '<label>Email</label><input id="aiEmail" type="email" autocomplete="username" placeholder="nama@email.com">' +
         '<label>Kata sandi (minimal 6 karakter)</label><input id="aiSandi" type="password" autocomplete="current-password">' +
@@ -508,15 +505,14 @@
     };
     if ((b = $('aiSimpanLoginCfg'))) b.onclick = function () {
       localStorage.setItem('nh-google-client-id', $('aiGoogleClientId').value.trim());
-      localStorage.setItem('nh-apple-services-id', $('aiAppleServicesId').value.trim());
-      statusAI('<p class="note">✅ Pengaturan login tersimpan di perangkat ini. Sekarang ketuk Masuk dengan Google/Apple.</p>');
+      statusAI('<p class="note">✅ Pengaturan login tersimpan di perangkat ini. Sekarang ketuk Masuk dengan Google.</p>');
     };
     if ((b = $('aiGoogle'))) b.onclick = function () {
       var cid = localStorage.getItem('nh-google-client-id') || '';
       if (!cid) {
         statusAI('<p class="note">Login Google belum dikonfigurasi. Buat Client ID sekali di Google Cloud Console ' +
           '(APIs &amp; Services → Credentials → OAuth client ID → Web application, tambahkan alamat aplikasi ini sebagai ' +
-          'Authorized JavaScript origin), lalu tempel di Pengaturan login Google/Apple di atas. ' +
+          'Authorized JavaScript origin), lalu tempel di Pengaturan login Google di atas. ' +
           'Atau aktifkan provider Google di Supabase proyekmu. Tanpa itu kami tidak membuat login palsu.<br>' +
           'Sambil menunggu, akun lokal + kunci Gemini gratis di bawah sudah cukup untuk generate.</p>');
         return;
@@ -542,27 +538,6 @@
         } catch (e) { gagal(e); }
       };
       s.onerror = function () { gagal(new Error('Skrip login Google tidak terjangkau.')); };
-      document.head.appendChild(s);
-    };
-    if ((b = $('aiApple'))) b.onclick = function () {
-      var sid = localStorage.getItem('nh-apple-services-id') || '';
-      if (!sid) {
-        statusAI('<p class="note">Login Apple butuh konfigurasi Apple Developer: Services ID, domain terverifikasi, ' +
-          'dan return URL di developer.apple.com. Tempel Services ID-nya di Pengaturan login Google/Apple di atas bila sudah punya. ' +
-          'Tanpa itu kami tidak membuat login palsu. Akun lokal + kunci Gemini gratis tetap jalan.</p>');
-        return;
-      }
-      sibuk('Membuka login Apple…');
-      var s = document.createElement('script');
-      s.src = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';
-      s.onload = async function () {
-        try {
-          AppleID.auth.init({ clientId: sid, scope: 'name email', redirectURI: location.href.split('#')[0], usePopup: true });
-          var hasil = await AppleID.auth.signIn();
-          statusAI('<p class="note">✅ Masuk dengan Apple berhasil. Ini login aplikasi saja — generate tetap memakai kunci provider di bawah.</p>');
-        } catch (e) { gagal(new Error('Login Apple gagal/dibatalkan. Periksa Services ID + domain terverifikasi.')); }
-      };
-      s.onerror = function () { gagal(new Error('Skrip login Apple tidak terjangkau.')); };
       document.head.appendChild(s);
     };
     if ((b = $('aiKeluar'))) b.onclick = function () { keluar(); };
