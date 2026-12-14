@@ -733,4 +733,4 @@ const r=await fetch('api/health',{signal:ctl.signal});
 if(r.ok){window.NH_MODE='server';$('modeBadge').textContent='🖥️ Mode server — render kualitas penuh (Piper + FFmpeg)';return;}}catch(e){}
 $('modeBadge').textContent='🌐 Mode Pages Mandiri — hook, naskah, OCR screenshot, gambar AI & render video jalan di browser ini';
 $('status').textContent='Mode Pages mandiri: hook, naskah, pemaham narasi, impor teks, OCR screenshot, buat gambar, dan render video semua jalan di browser ini. Piper + QC frame penuh adalah bonus server pendamping.';})();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');</script><script src="presenter-hidup.js"></script><script src="sederhana.js"></script></body></html>
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');</script><script src="presenter-hidup.js"></script><script src="sederhana.js"></script><script src="multi-ai.js"></script></body></html>
