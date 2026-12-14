@@ -1,4 +1,4 @@
-const C='nh-affiliate-v18-rig-cerita-produk';
+const C='nh-affiliate-v19-rig-v10-natural';
 const C_OCR='nh-ocr-cdn-v1';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>
   c.addAll(['.','index.html','manifest.webmanifest','filmcraft-fx.js','motion-fx.js','hidup-fx.js','rig-presenter.js','browser-render.js','nh-lokal.js','presenter-hidup.js','sederhana.js','icon.svg','icon-192.png','icon-512.png'])));});
