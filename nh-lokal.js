@@ -202,6 +202,155 @@ function hargaLisan(v) {
   if (n >= 1000) return `${Math.floor(n / 1000)} ribuan`;
   return v;
 }
+
+function buatCeritaProduk(p, pemahaman) {
+  const nama = (p.nama_pendek || String(p.nama || '').split('—')[0]).trim();
+  const fakta = (p.fakta || []).filter(Boolean);
+  const varian = (p.varian || []).filter(Boolean);
+  const cta = ctaPlatform(p);
+  const tgl = String(p.tanggal_cek || '').replace(/\s+\d{4}$/, '');
+  const hargaScene = p.harga
+    ? { beat:'harga', gestur:'harga', judul:'Harganya?',
+        narasi: (p.contoh ? 'Harga contohnya cuma ' : 'Harganya? Cuma ') +
+          hargaLisan(p.harga) + ' aja!' +
+          (p.harga_coret ? ' Dari ' + hargaLisan(p.harga_coret) + '.' : '') +
+          (tgl ? ' Dicek ' + tgl + ', bisa berubah!' : ' Cek lagi di listing, bisa berubah!'),
+        labelPenonton:'Harganya segini', properti:'badge harga', latar:pemahaman.latar }
+    : { beat:'harga', gestur:'harga', judul:'Cek Harga Terbaru',
+        narasi:'Harganya? Cek harga terbaru di link caption, sekalian pilih variannya!',
+        labelPenonton:'Cek harga terbaru', properti:'badge harga', latar:pemahaman.latar };
+  const ctaScene = { beat:'cta', gestur:'cta', judul:'Ajakan Beli',
+    narasi: p.cta || cta.narasi, labelPenonton:null,
+    properti:'tombol link', latar:pemahaman.latar };
+  const podiumScene = varian.length >= 2 ? [{ beat:'podium', gestur:'presentasi',
+    judul:'Pilihan Varian',
+    narasi:'Pilihannya ada ' + varian.slice(0,3).join(', ') + '!' +
+      (varian.length > 3 ? ' Varian lainnya cek di etalase!' : ''),
+    labelPenonton:'Ada ' + Math.min(3, varian.length) + ' pilihan',
+    podium: varian.slice(0,3).map(v=>v.toUpperCase().slice(0,16)),
+    pills: varian.slice(3,9), ada_lainnya: varian.length > 3,
+    properti:'podium varian produk', latar:pemahaman.latar }] : [];
+  const checklistScene = (items, label) => ({ beat:'checklist', gestur:'tunjuk-daftar',
+    judul:'Fakta Terlihat', labelPenonton: label || (fakta.length ? 'Kata deskripsinya' : 'Cek faktanya'),
+    narasi: fakta.length ? 'Kata deskripsinya: ' + fakta.slice(0,3).join(', ') + '. Jelas kan?'
+                         : 'Cek dulu faktanya di listing, baru putuskan. Jelas kan?',
+    checklist: (fakta.length ? fakta.slice(0,3) : items)
+      .map(f=>f[0].toUpperCase()+f.slice(1)),
+    properti:'daftar fakta produk', latar:pemahaman.latar });
+  const S = (o)=>Object.assign({pembicara:'utama', ikon:pemahaman.ikon}, o);
+  let scenes = null;
+  if (pemahaman.subjenis === 'sabun-cuci-piring') {
+    scenes = [
+      S({beat:'hook', gestur:'tumpuk', judul:'Piring Numpuk',
+         narasi:'Piring numpuk lagi, tamu mau datang?!',
+         labelPenonton:'Piring numpuk lagi...', properti:'tumpukan piring kotor, wastafel', latar:'dapur terang'}),
+      S({beat:'situasi', gestur:'tumpuk', judul:'Lemak Membandel',
+         narasi:'Sisa minyak nempel, digosok berkali-kali tetap licin!',
+         labelPenonton:'Lemaknya membandel', properti:'piring berminyak, spons', latar:'dapur terang'}),
+      S({beat:'akibat', gestur:'panik', judul:'Dapur Bau Amis',
+         narasi:'Dapur jadi bau amis, tamu keburu datang. Duh!',
+         labelPenonton:'Duh, bau amis...', properti:'wastafel penuh piring', latar:'dapur terang'}),
+      S({beat:'solusi', gestur:'tunjuk-produk', judul:'Sabunnya Ini',
+         narasi:'Eits, tenang! Pakai ' + nama + ' ini!',
+         labelPenonton:'Coba sabun ini!', properti:'botol sabun cuci piring', latar:'dapur terang'}),
+      S({beat:'demo', gestur:'tuang', judul:'Tuang Sedikit',
+         narasi:'Tuang sedikit saja ke spons basah, busanya langsung naik!',
+         labelPenonton:'Tuang sedikit saja', properti:'botol sabun, spons, piring', latar:'wastafel dapur'}),
+      S({beat:'demo', gestur:'gosok', judul:'Gosok Pelan',
+         narasi:'Gosok pelan memutar, sisa lemaknya keangkat busa!',
+         labelPenonton:'Gosok pelan-pelan', properti:'spons berbusa, piring', latar:'wastafel dapur'}),
+      S({beat:'pede', gestur:'angkat-bersih', judul:'Piring Kinclong',
+         narasi:'Lihat, piringnya bersih kinclong, siap dipakai lagi!',
+         labelPenonton:'Kinclong lagi!', properti:'piring bersih berkilau', latar:'dapur terang'}),
+      ...podiumScene,
+      S(checklistScene(['Cek isi bersih di listing','Cek cara pakai di listing','Cek harga terbaru'])),
+      S(hargaScene), S(ctaScene),
+    ];
+  } else if (pemahaman.subjenis === 'gamis-baju') {
+    scenes = [
+      S({beat:'hook', gestur:'pilih-baju', judul:'Bingung Baju',
+         narasi:'Undangan besok, bingung pakai baju apa?!',
+         labelPenonton:'Bingung pakai baju apa?', properti:'lemari pakaian, gantungan baju', latar:'kamar depan lemari'}),
+      S({beat:'situasi', gestur:'pilih-baju', judul:'Lemari Penuh',
+         narasi:'Lemari penuh, tapi yang dicoba terasa sempit dan kurang rapi!',
+         labelPenonton:'Lemari penuh, tetap bingung', properti:'lemari pakaian, cermin', latar:'kamar depan lemari'}),
+      S({beat:'akibat', gestur:'panik', judul:'Teman Menunggu',
+         narasi:'Bolak-balik ganti baju, teman sudah menunggu. Duh!',
+         labelPenonton:'Duh, ditunggu teman...', properti:'cermin, tas', latar:'kamar terang'}),
+      S({beat:'solusi', gestur:'tunjuk-produk', judul:'Gamisnya Ini',
+         narasi:'Eits, tenang! Lihat ' + nama + ' ini!',
+         labelPenonton:'Coba gamis ini!', properti:'gamis di gantungan', latar:'kamar depan lemari'}),
+      S({beat:'demo', gestur:'cermin', judul:'Pakai dan Bercermin', warnaGaun:'abu',
+         narasi:'Tinggal pakai, rapikan di cermin, jatuhnya anggun!',
+         labelPenonton:'Pakai, lalu bercermin', properti:'cermin, gamis yang dipakai', latar:'depan cermin kamar'}),
+      S({beat:'pede', gestur:'berangkat', judul:'Berangkat Pede', warnaGaun:'abu',
+         narasi:'Berangkat pede, siap foto bareng tanpa waswas!',
+         labelPenonton:'Berangkat pede!', properti:'tas, gamis yang dipakai', latar:'kamar terang'}),
+      ...podiumScene.map(x=>S({...x, warnaGaun:'abu'})),
+      S({...checklistScene(['Cek ukuran di listing','Cek bahan di listing','Cek harga terbaru']), warnaGaun:'abu'}),
+      S({...hargaScene, warnaGaun:'abu'}), S({...ctaScene, warnaGaun:'abu'}),
+    ];
+  } else if (pemahaman.subjenis === 'deodoran') {
+    scenes = [
+      S({beat:'hook', gestur:'panik', judul:'Ketiak Basah',
+         narasi:'Ketiak basah pas lagi penting?! Rapat dekat, malu!',
+         labelPenonton:'Ketiak basah pas penting?!', properti:'tas, baju kerja', latar:'kamar pagi hari'}),
+      S({beat:'situasi', gestur:'panik', judul:'Takut Bau Badan',
+         narasi:'Angkat tangan saja ragu, takut bau badan kecium!',
+         labelPenonton:'Angkat tangan ragu...', properti:'tas', latar:'tempat aktivitas'}),
+      S({beat:'solusi', gestur:'tunjuk-produk', judul:'Roll On Ini',
+         narasi:'Eits, tenang! Ini ' + nama + '!',
+         labelPenonton:'Coba roll on ini!', properti:'botol roll on', latar:'kamar pagi hari'}),
+      S({beat:'demo', gestur:'oles', judul:'Oles Pagi Hari',
+         narasi:'Oles roll on-nya pagi hari di ketiak, tunggu kering!',
+         labelPenonton:'Oles pagi hari', properti:'botol roll on', latar:'kamar pagi hari'}),
+      S({beat:'pede', gestur:'jempol', judul:'Pede Beraktivitas',
+         narasi:'Beraktivitas pede, berani angkat tangan!',
+         labelPenonton:'Jadi lebih pede', properti:'tas', latar:'tempat aktivitas'}),
+      ...podiumScene,
+      S(checklistScene(['Cek varian di listing','Cek cara pakai di listing','Cek harga terbaru'])),
+      S(hargaScene), S(ctaScene),
+    ];
+  } else if (pemahaman.subjenis === 'lampu-sensor') {
+    scenes = [
+      S({beat:'hook', gestur:'panik', judul:'Gelap Gulita',
+         narasi:'Malam-malam gelap, ribet cari saklar?!',
+         labelPenonton:'Gelap, cari saklar...', properti:'dinding lorong', latar:'lorong rumah malam'}),
+      S({beat:'solusi', gestur:'tunjuk-produk', judul:'Lampu Sensor Ini',
+         narasi:'Eits, tenang! Pasang ' + nama + ' ini!',
+         labelPenonton:'Coba lampu ini!', properti:'lampu sensor', latar:'lorong rumah'}),
+      S({beat:'demo', gestur:'berangkat', judul:'Lewat Menyala',
+         narasi:'Lewat saja di depannya, lampunya menyala sendiri!',
+         labelPenonton:'Lewat, langsung menyala', properti:'lampu sensor menyala', latar:'lorong rumah'}),
+      S({beat:'pede', gestur:'jempol', judul:'Malam Tenang',
+         narasi:'Malam-malam jalan tenang, nggak meraba-raba lagi!',
+         labelPenonton:'Malam jadi tenang', properti:'lampu sensor menyala', latar:'lorong rumah'}),
+      ...podiumScene,
+      S(checklistScene(['Cek daya di listing','Cek cara pasang di listing','Cek harga terbaru'])),
+      S(hargaScene), S(ctaScene),
+    ];
+  } else if (pemahaman.subjenis === 'skincare') {
+    scenes = [
+      S({beat:'hook', gestur:'pilih-baju', judul:'Wajah Kusam',
+         narasi:'Wajah kusam pas lagi penting?! Acara besok pula!',
+         labelPenonton:'Wajah kusam pas penting?', properti:'cermin rias', latar:'meja rias terang'}),
+      S({beat:'solusi', gestur:'tunjuk-produk', judul:'Perawatan Ini',
+         narasi:'Eits, tenang! Ini ' + nama + '!',
+         labelPenonton:'Coba yang ini!', properti:'botol serum', latar:'meja rias terang'}),
+      S({beat:'demo', gestur:'oles', judul:'Pakai Sesuai Petunjuk',
+         narasi:'Pakai sesuai petunjuk di kemasan, ratakan pelan-pelan!',
+         labelPenonton:'Pakai sesuai petunjuk', properti:'botol serum, cermin rias', latar:'meja rias terang'}),
+      S({beat:'pede', gestur:'berangkat', judul:'Berangkat Pede',
+         narasi:'Berangkat pede, siap ketemu orang!',
+         labelPenonton:'Berangkat pede!', properti:'tas makeup', latar:'kamar terang'}),
+      ...podiumScene,
+      S(checklistScene(['Cek kandungan di listing','Cek cara pakai di listing','Cek harga terbaru'])),
+      S(hargaScene), S(ctaScene),
+    ];
+  }
+  return scenes;
+}
+
 function buatNaskahKartun(p) {
   const pemahaman = pahamiProduk(p);
   if (pemahaman.jelas) { p.pemahaman = pemahaman;
@@ -210,7 +359,11 @@ function buatNaskahKartun(p) {
   const pola = POLA_KATEGORI[p.kategori] || POLA_KATEGORI.umum;
   const target = TARGET_TOKOH[p.target] || TARGET_TOKOH['perempuan-hijab'];
   p.target_tokoh = target.tokoh; p.tokoh_nama = target.nama; p.tokoh_peran = target.peran;
-  if (!p.gaya_suara) p.gaya_suara = 'semangat'; // penyampaian ala referensi
+  if (!p.gaya_suara) p.gaya_suara = 'semangat';
+  if (pemahaman.jelas) {
+    const cerita = buatCeritaProduk(p, pemahaman);
+    if (cerita) return cerita;
+  }
   const coret = p.harga_coret ? `, dari ${hargaLisan(p.harga_coret)}` : '';
   const tglLisan = String(p.tanggal_cek || '').replace(/\s+\d{4}$/, '');
   const namaPendek = (p.nama_pendek || p.nama.split('—')[0]).trim();
@@ -1015,7 +1168,7 @@ async function imporLinkOtomatis(urlMentah,onProgress,opts){
 }
 
 
-window.NHLokal={POLA_KATEGORI,pahamiProduk,gerbangElemenAdegan,pilihanHook,buatNaskah,buatNaskahKartun,ctaPlatform,
+window.NHLokal={POLA_KATEGORI,pahamiProduk,buatCeritaProduk,gerbangElemenAdegan,pilihanHook,buatNaskah,buatNaskahKartun,ctaPlatform,
   hargaLisan,saringBelumKonfirmasi,imporTeks,pahamiNarasi,parseScreenshot,
   ocrScreenshotBrowser,PRESET_GAYA_BAWAAN,analisisGayaBrowser,buatCaption,tanggalId,
   kenaliPlatform,parseIdLink,parseMetadataHtml,imporLinkOtomatis};

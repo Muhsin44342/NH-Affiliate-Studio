@@ -169,19 +169,20 @@
     if (beat.beat === 'podium') {
       [['2', 150, 880, 150], ['1', 300, 800, 230], ['3', 450, 880, 150]].forEach(([n, x, y, h]) => {
         ctx.fillStyle = n === '1' ? '#f59e0b' : '#e5e7eb';
-        rr(ctx, x, y, 130, h, 14); ctx.fill();
+        rr(ctx, x, y, 112, h, 14); ctx.fill();
         ctx.fillStyle = n === '1' ? '#fff' : '#6b7280';
         ctx.font = 'bold 64px sans-serif'; ctx.fillText(n, x + 65, y + 82);
       });
     }
     if (beat.beat === 'harga' && beat.harga) {
-      const teks = fx ? fx.counterHarga(beat.harga, p || 1)
-        : 'Rp' + String(beat.harga).replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      const teks = (fx ? fx.counterHarga(beat.harga, p || 1)
+        : 'Rp' + String(beat.harga).replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'))
+        + (beat.contoh ? ' (contoh)' : '');
       teksPas(ctx, teks, 420, 58);
       const w = ctx.measureText(teks).width + 70;
-      ctx.fillStyle = '#e11d48'; rr(ctx, W / 2 - w / 2, 188, w, 92, 46); ctx.fill();
+      ctx.fillStyle = '#e11d48'; rr(ctx, W / 2 - w / 2, 208, w, 92, 46); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.fillText(teks, W / 2, 188 + 62);
+      ctx.fillStyle = '#fff'; ctx.fillText(teks, W / 2, 208 + 62);
     }
     if (beat.produk && !fotoImg && !['checklist','podium','harga'].includes(beat.beat)) {
       const nama = String(beat.produk).slice(0, 42);
@@ -299,32 +300,38 @@
     const fx = window.NHMotionFX;
     ctx.save(); ctx.textAlign = 'center';
     if (beat.beat === 'checklist') {
-      ['Kata deskripsinya', 'Cek faktanya', 'Baru putuskan'].forEach((it, i) => {
+      (beat.checklist && beat.checklist.length ? beat.checklist.slice(0,3)
+        : ['Kata deskripsinya', 'Cek faktanya', 'Baru putuskan']).forEach((it, i) => {
         const y = 728 + i * 66;
-        ctx.fillStyle = 'rgba(17,24,39,.72)'; rr(ctx, 130, y, 460, 58, 29); ctx.fill();
+        ctx.fillStyle = 'rgba(17,24,39,.78)'; rr(ctx, 196, y, 492, 58, 29); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.arc(178, y + 29, 18, 0, 7); ctx.fill();
-        if (fx) fx.ikon(ctx, 'centang', 178, y + 29, 13, '#fff');
-        ctx.fillStyle = '#fff'; teksPas(ctx, it, 350, 30);
-        ctx.textAlign = 'left'; ctx.fillText(it, 214, y + 40); ctx.textAlign = 'center';
+        ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.arc(244, y + 29, 18, 0, 7); ctx.fill();
+        if (fx) fx.ikon(ctx, 'centang', 244, y + 29, 13, '#fff');
+        ctx.fillStyle = '#fff'; teksPas(ctx, it, 392, 30);
+        ctx.textAlign = 'left'; ctx.fillText(it, 280, y + 40); ctx.textAlign = 'center';
       });
     }
     if (beat.beat === 'podium') {
-      [['2', 110, 852, 118], ['1', 295, 786, 184], ['3', 480, 852, 118]].forEach(([n, x, y, h]) => {
+      [['2', 336, 862, 104], ['1', 458, 800, 166], ['3', 580, 862, 104]].forEach(([n, x, y, h]) => {
         ctx.fillStyle = n === '1' ? 'rgba(245,158,11,.95)' : 'rgba(229,231,235,.95)';
-        rr(ctx, x, y, 130, h, 14); ctx.fill();
+        rr(ctx, x, y, 112, h, 14); ctx.fill();
         ctx.fillStyle = n === '1' ? '#fff' : '#6b7280';
-        ctx.font = 'bold 58px sans-serif'; ctx.fillText(n, x + 65, y + 76);
+        ctx.font = 'bold 58px sans-serif'; ctx.fillText(n, x + 56, y + 70);
+        const labV = beat.podium && beat.podium[Number(n) - 1];
+        if (labV) { ctx.font = 'bold 25px sans-serif';
+          ctx.fillStyle = n === '1' ? '#fff7e0' : '#4b5563';
+          teksPas(ctx, labV, 100, 25); ctx.fillText(labV, x + 56, y + 112); }
       });
     }
     if (beat.beat === 'harga' && beat.harga) {
-      const teks = fx ? fx.counterHarga(beat.harga, p || 1)
-        : 'Rp' + String(beat.harga).replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      const teks = (fx ? fx.counterHarga(beat.harga, p || 1)
+        : 'Rp' + String(beat.harga).replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'))
+        + (beat.contoh ? ' (contoh)' : '');
       teksPas(ctx, teks, 420, 58);
       const w = ctx.measureText(teks).width + 70;
-      ctx.fillStyle = '#e11d48'; rr(ctx, W / 2 - w / 2, 188, w, 92, 46); ctx.fill();
+      ctx.fillStyle = '#e11d48'; rr(ctx, W / 2 - w / 2, 208, w, 92, 46); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.fillText(teks, W / 2, 188 + 62);
+      ctx.fillStyle = '#fff'; ctx.fillText(teks, W / 2, 208 + 62);
     }
     if (fotoImg && ['solusi', 'demo', 'cta', 'pede'].includes(beat.beat)) {
       const fx = 452, fy = 560, fw = 228, fh = 330;
@@ -654,7 +661,7 @@
       infoWarna = hasilWarna;
     }
     const fotos = await Promise.all(beats.map(b => (b.foto && (opts.modeRig || b.modeRig || (!b.img && !(b.keyframes && b.keyframes.length)) || b._cadanganTokoh)) ? muatGambar(b.foto).catch(() => null) : null));
-    let durasi = beats.map(b => Math.max(2.4, (b.narasi || '').length / 13));
+    let durasi = beats.map(b => Math.min(3.4, Math.max(2.2, (b.narasi || '').length / 15)));
     let audioCtx = null, audioSrc = null, dest = null, analyser = null;
     let infoLoudness = null;
     if (opts.audioDataUrl) {
@@ -725,7 +732,7 @@
           window.NHMotionFX.sfx(audioCtx, sfxDest, beats[i].beat === 'harga' ? 'harga' : 'pop');
         }
         const lokal = t - acc;
-        if (i > 0 && lokal < 0.38) {
+        if (i > 0 && lokal < 0.38 && !beats[i].modeRig) {
           const q = ease(lokal / 0.38);
           gambarAdegan(ctx, beats[i - 1], imgs[i - 1], 1, t, fotos[i - 1], amp);
           ctx.save();

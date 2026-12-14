@@ -130,7 +130,7 @@ const p=payload();
 let daftar=[];
 if(scenes&&scenes.length){
 const petaBeat={detail:'checklist',bukti:'checklist',varian:'podium',umum:'situasi',transformasi:'pede'};
-daftar=scenes.map((s,i)=>({beat:petaBeat[s.beat]||s.beat||BEAT_AI[Math.min(i,BEAT_AI.length-1)],
+daftar=scenes.map((s,i)=>({...s,beat:petaBeat[s.beat]||s.beat||BEAT_AI[Math.min(i,BEAT_AI.length-1)],
 narasi:($('sn'+i)||{}).value||s.narasi||''}));
 }else{
 const baris=($('narasiManual').value||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
@@ -138,7 +138,7 @@ if(baris.length)daftar=baris.map((n,i)=>({beat:BEAT_AI[Math.min(i,BEAT_AI.length
 else daftar=NHLokal.buatNaskah(NHLokal.saringBelumKonfirmasi({...p}))
 .map(s=>({beat:({detail:'checklist',bukti:'checklist',varian:'podium'})[s.beat]||s.beat,narasi:s.narasi}));
 }
-return daftar.map(b=>({beat:b.beat,narasi:b.narasi,
+return daftar.map(b=>({...b,beat:b.beat,narasi:b.narasi,
 img:gambarAiFiles[b.beat]||((b.beat==='solusi'||b.beat==='harga'||b.beat==='cta'||b.beat==='podium')?files.foto:null)||null,
 sumber:(gambarAiMeta[b.beat]||{}).sumber||(gambarAiFiles[b.beat]?'generator':'sendiri'),
 fx:(gambarAiMeta[b.beat]||{}).fokus_x,fy:(gambarAiMeta[b.beat]||{}).fokus_y,namaFile:(gambarAiMeta[b.beat]||{}).nama_file||null,
@@ -153,7 +153,8 @@ const pemahaman=NHLokal.pahamiProduk(payload());
 if(!pemahaman.jelas){$('status').textContent='⚠️ '+pemahaman.pertanyaan;return;}
 const gerbangEl=NHLokal.gerbangElemenAdegan(pemahaman,beats.flatMap(b=>[
 {jenis:'gambar adegan',teks:b.namaFile},{jenis:'narasi',teks:b.narasi},
-{jenis:'label',teks:b.labelPenonton}]));
+{jenis:'label',teks:b.labelPenonton},{jenis:'properti',teks:b.properti},
+{jenis:'latar',teks:b.latar}]));
 if(!gerbangEl.ok){$('status').textContent='❌ '+gerbangEl.pesan;return;}
 $('btnRenderBrowser').disabled=true;
 try{const hasil=await NHBrowserRender.render({beats,modeRig:modeVisual==='rig',pemahaman,kategori:pemahaman.kategori,
