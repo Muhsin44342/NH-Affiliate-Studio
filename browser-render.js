@@ -440,6 +440,10 @@
   }
   function gambarAdegan(ctx, beat, img, p, t, fotoImg, amp) {
     const kategori = beat._kategori || beat.kategoriProduk || 'umum';
+    if (beat.modeRig && window.NHRigPresenter) {
+      window.NHRigPresenter.gambar(ctx, W, H, beat, t, p, amp, kategori, fotoImg);
+      if (['harga','podium','checklist'].includes(beat.beat)) elemenBeat(ctx, beat, null, p);
+    } else
     if (Array.isArray(img) && img.length > 2 && beat.siklusAksi) {
       gambarSiklusAksi(ctx, beat, img, p, t, kategori, fotoImg, amp);
     } else if (Array.isArray(img) && img.length > 1) {
@@ -600,7 +604,7 @@
   }
   async function render(opts) {
     const beats = opts.beats;
-    beats.forEach(b => { b._kategori = opts.kategori ||
+    beats.forEach(b => { if (opts.modeRig) b.modeRig = true; b._kategori = opts.kategori ||
       (opts.pemahaman && opts.pemahaman.kategori) || b.kategoriProduk || 'umum'; });
     const gerbang = gerbangAdeganProduk(beats, opts.kategori);
     if (!gerbang.ok) throw new Error(gerbang.pesan);
@@ -632,7 +636,7 @@
       return termuat.length > 1 ? termuat : termuat[0];
     }));
     const idxTokoh = imgs.findIndex(Boolean);
-    if (idxTokoh >= 0) {
+    if (idxTokoh >= 0 && !opts.modeRig) {
       beats.forEach((b, i) => {
         if (!imgs[i]) {
           imgs[i] = Array.isArray(imgs[idxTokoh]) ? imgs[idxTokoh][0] : imgs[idxTokoh];
@@ -649,7 +653,7 @@
       if (hasilWarna.imgs) imgs.splice(0, imgs.length, ...hasilWarna.imgs);
       infoWarna = hasilWarna;
     }
-    const fotos = await Promise.all(beats.map(b => (b.foto && ((!b.img && !(b.keyframes && b.keyframes.length)) || b._cadanganTokoh)) ? muatGambar(b.foto).catch(() => null) : null));
+    const fotos = await Promise.all(beats.map(b => (b.foto && (opts.modeRig || b.modeRig || (!b.img && !(b.keyframes && b.keyframes.length)) || b._cadanganTokoh)) ? muatGambar(b.foto).catch(() => null) : null));
     let durasi = beats.map(b => Math.max(2.4, (b.narasi || '').length / 13));
     let audioCtx = null, audioSrc = null, dest = null, analyser = null;
     let infoLoudness = null;

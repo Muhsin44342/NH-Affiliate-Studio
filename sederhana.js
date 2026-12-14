@@ -327,7 +327,8 @@
       antre = setTimeout(function () { antre = null; sederhanakanTeks(document.body); }, 250);
     }).observe(document.body, { childList: true, subtree: true });
 
-    var btnAi = document.querySelector('#modeVisual button[data-v="adegan_ai"]');
+    var btnAi = document.querySelector('#modeVisual button[data-v="rig"]') ||
+      document.querySelector('#modeVisual button[data-v="adegan_ai"]');
     if (btnAi && !btnAi.classList.contains('on')) btnAi.click();
     tampilLangkah(0);
   }
