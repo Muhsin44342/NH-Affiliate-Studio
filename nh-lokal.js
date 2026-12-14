@@ -519,26 +519,33 @@ const CDN_OCR=[
  {nama:'jsDelivr',script:'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
   workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',
   corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5',
-  langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data'},
+},
  {nama:'unpkg',script:'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js',
   workerPath:'https://unpkg.com/tesseract.js@5/dist/worker.min.js',
   corePath:'https://unpkg.com/tesseract.js-core@5',
-  langPath:'https://unpkg.com/@tesseract.js-data'}];
-function muatTesseract(onStatus){
+}];
+function ocrBatas(promise,ms,pesan,token){
+  return new Promise((res,rej)=>{
+    const t=setTimeout(()=>rej(new Error(pesan)),ms);
+    if(token)token._tolak=()=>{clearTimeout(t);rej(new Error('OCR dibatalkan.'));};
+    promise.then(v=>{clearTimeout(t);res(v);},e=>{clearTimeout(t);rej(e);});});
+}
+function muatTesseract(onStatus,token){
   if(window.Tesseract&&cdnOcrAktif)return Promise.resolve(window.Tesseract);
   if(tesseractSiap)return tesseractSiap;
   tesseractSiap=(async()=>{
     for(const cdn of CDN_OCR){
       try{
-        if(onStatus)onStatus('Memuat mesin OCR browser dari '+cdn.nama+' (sekali unduh ±beberapa MB, lalu tersimpan di cache browser)…');
-        await new Promise((res,rej)=>{
+        if(onStatus)onStatus('Mengunduh mesin OCR dari '+cdn.nama+' (sekali saja, lalu tersimpan di cache)…',8);
+        await ocrBatas(new Promise((res,rej)=>{
           const s=document.createElement('script');s.src=cdn.script;
-          s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+          s.onload=res;s.onerror=()=>rej(new Error('gagal unduh'));document.head.appendChild(s);}),
+          15000,'Unduh mesin OCR dari '+cdn.nama+' terlalu lama (>20 detik).',token);
         if(window.Tesseract){cdnOcrAktif=cdn;return window.Tesseract;}
-      }catch(e){/* coba CDN berikutnya */}
+      }catch(e){if(token&&token.batal)throw e;/* coba CDN berikutnya */}
     }
     tesseractSiap=null;
-    throw new Error('CDN OCR tidak terjangkau (cek koneksi internet tablet, lalu coba lagi)');
+    throw new Error('Mesin OCR tidak terjangkau (koneksi lambat/CDN terblokir). Coba lagi saat koneksi lebih baik, atau isi manual di bawah.');
   })();
   return tesseractSiap;
 }
@@ -546,7 +553,9 @@ function siapkanGambarOcr(dataUrl){
   return new Promise((res,rej)=>{
     const im=new Image();
     im.onload=()=>{
-      const skala=Math.max(1,Math.min(2,2400/Math.max(im.naturalWidth,im.naturalHeight)));
+      let skala=1;
+      if(im.naturalWidth>1200)skala=1200/im.naturalWidth;
+      else if(im.naturalWidth<700)skala=Math.min(1000/im.naturalWidth,1.6);
       const cv=document.createElement('canvas');
       cv.width=Math.round(im.naturalWidth*skala);cv.height=Math.round(im.naturalHeight*skala);
       const x=cv.getContext('2d');
@@ -558,30 +567,64 @@ function siapkanGambarOcr(dataUrl){
     im.src=dataUrl;
   });
 }
-async function ocrScreenshotBrowser(dataUrl,onStatus){
-  const Tesseract=await muatTesseract(onStatus);
-  if(onStatus)onStatus('Membaca screenshot di browser ini (OCR ind+eng, bisa ±10–30 detik)…');
+async function ocrScreenshotBrowser(dataUrl,onStatus,opsi){
+  opsi=opsi||{};
+  const token=opsi.token||{batal:false};
+  const batasTotal=opsi.batasMs||90000;
+  const mulai=Date.now();
+  const sisa=()=>Math.max(1000,batasTotal-(Date.now()-mulai));
+  const status=(t,p)=>{if(onStatus)onStatus(t,p,Math.round((Date.now()-mulai)/1000));};
+  status('Menyiapkan OCR di browser ini…',3);
+  const Tesseract=await ocrBatas(muatTesseract(status,token),sisa(),
+    'OCR melewati batas waktu saat mengunduh mesin. Isi manual di bawah, atau coba lagi.',token);
   const cv=await siapkanGambarOcr(dataUrl);
-  const worker=await Tesseract.createWorker(['ind','eng'],1,{
+  status('Menyiapkan mesin baca bahasa Indonesia…',18);
+  let worker=null;
+  const buatWorker=bahasa=>Tesseract.createWorker(bahasa,1,{
     workerPath:cdnOcrAktif.workerPath,corePath:cdnOcrAktif.corePath,
-    langPath:cdnOcrAktif.langPath,gzip:true,
-    logger:m=>{if(onStatus&&m.status==='recognizing text')
-      onStatus('Membaca screenshot… '+Math.round((m.progress||0)*100)+'%');}});
+    gzip:true,cacheMethod:'write',
+    logger:m=>{
+      const p=Math.round((m.progress||0)*100);
+      if(m.status==='loading tesseract core')status('Memuat inti mesin OCR… '+p+'%',18+p*0.15);
+      else if(m.status==='loading language traineddata')status('Mengunduh bahasa OCR (sekali saja)… '+p+'%',33+p*0.2);
+      else if(m.status==='initializing api'||m.status==='initializing tesseract')status('Menyalakan mesin OCR…',54);
+      else if(m.status==='recognizing text')status('Membaca teks screenshot… '+p+'%',55+p*0.43);
+    }});
   try{
+    worker=await ocrBatas(buatWorker('ind'),sisa(),
+      'OCR melewati batas waktu saat menyiapkan mesin/bahasa. Isi manual di bawah, atau coba lagi.',token);
+    if(token.batal)throw new Error('OCR dibatalkan.');
     await worker.setParameters({tessedit_pageseg_mode:'6'});
-    const{data}=await worker.recognize(cv);
-    let baris=[];
-    if(data.lines&&data.lines.length)
-      baris=data.lines.map(l=>({teks:(l.text||'').trim(),conf:l.confidence||0}))
-        .filter(b=>b.teks.length>=2);
-    if(!baris.length&&data.text)
-      baris=data.text.split(/\n+/).map(t=>({teks:t.trim(),conf:50})).filter(b=>b.teks.length>=2);
+    status('Membaca teks screenshot… 0%',55);
+    let {data}=await ocrBatas(worker.recognize(cv),sisa(),
+      'OCR melewati batas waktu saat membaca teks. Isi manual di bawah, atau coba lagi.',token);
+    let baris=barisDariOcr(data);
+    const rataConf=baris.length?baris.reduce((a,b)=>a+b.conf,0)/baris.length:0;
+    if((baris.length<3||rataConf<35)&&sisa()>15000&&!token.batal){
+      status('Hasil bahasa Indonesia minim, mencoba bahasa Inggris…',60);
+      try{
+        await ocrBatas(worker.reinitialize('eng'),20000,'ganti bahasa terlalu lama',token);
+        const hasil2=await ocrBatas(worker.recognize(cv),sisa(),'baca ulang terlalu lama',token);
+        const baris2=barisDariOcr(hasil2.data);
+        if(baris2.length>baris.length)baris=baris2;
+      }catch(e){if(token.batal)throw e;/* pakai hasil ind apa adanya */}
+    }
+    status('Menyusun draf produk…',99);
     const{fields,peringatan}=parseScreenshot(baris);
-    return{ok:true,mesin:'OCR browser Tesseract.js (ind+eng), tanpa server, tanpa API berbayar',
+    return{ok:true,mesin:'OCR browser Tesseract.js (ind, eng bila perlu), tanpa server, tanpa API berbayar',
       tanggal_ambil:new Date().toISOString(),tanggal_cek:tanggalId(),
       fields,peringatan,teks_ocr:baris.map(b=>b.teks).join('\n'),
       catatan:'Ini DRAF bacaan screenshot. Periksa dan konfirmasi tiap kolom; yang belum dikonfirmasi tidak masuk naskah, kartu harga, atau podium. Harga bisa berubah.'};
-  }finally{await worker.terminate().catch(()=>{});}
+  }finally{if(worker)worker.terminate().catch(()=>{});}
+}
+function barisDariOcr(data){
+  let baris=[];
+  if(data.lines&&data.lines.length)
+    baris=data.lines.map(l=>({teks:(l.text||'').trim(),conf:l.confidence||0}))
+      .filter(b=>b.teks.length>=2);
+  if(!baris.length&&data.text)
+    baris=data.text.split(/\n+/).map(t=>({teks:t.trim(),conf:50})).filter(b=>b.teks.length>=2);
+  return baris;
 }
 
 const PRESET_GAYA_BAWAAN=[
