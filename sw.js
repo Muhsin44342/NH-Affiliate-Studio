@@ -1,4 +1,4 @@
-const C='nh-affiliate-v5-ocr-cepat';
+const C='nh-affiliate-v6-antrean-serial';
 const C_OCR='nh-ocr-cdn-v1';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>
   c.addAll(['.','index.html','manifest.webmanifest','browser-render.js','nh-lokal.js','icon-192.png','icon-512.png'])));});

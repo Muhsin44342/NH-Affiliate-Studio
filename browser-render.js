@@ -20,7 +20,146 @@
   }
   function ease(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
 
-  function gambarAdegan(ctx, beat, img, p, t) {
+  const PALET = { hook: ['#fde8e8', '#fbd5d5'], situasi: ['#fdf3e3', '#f6d9c8'],
+    akibat: ['#e8e4f5', '#d5cdf0'], solusi: ['#e2f5e9', '#c4ecd4'],
+    checklist: ['#e3f2fd', '#c2e0f7'], podium: ['#f3e8fd', '#e2cdf7'],
+    demo: ['#e2f5e9', '#c4ecd4'], pede: ['#fff4d6', '#ffe3a3'],
+    harga: ['#fde8f3', '#fbd0e4'], cta: ['#ffe8d6', '#ffd0ad'] };
+  function teksPas(ctx, teks, maksLebar, ukuran) {
+    let fs = ukuran;
+    ctx.font = 'bold ' + fs + 'px sans-serif';
+    while (fs > 18 && ctx.measureText(teks).width > maksLebar) {
+      fs -= 2; ctx.font = 'bold ' + fs + 'px sans-serif';
+    }
+    return fs;
+  }
+  function gambarTokoh(ctx, cx, cy, skala, beat, t) {
+    const s = skala, bob = Math.sin(t * 2.2) * 5 * s;
+    ctx.save(); ctx.translate(cx, cy + bob); ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.beginPath(); ctx.ellipse(0, 300, 120, 22, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#7c3aed';
+    ctx.beginPath();
+    ctx.moveTo(-58, -40); ctx.lineTo(58, -40); ctx.lineTo(105, 295);
+    ctx.lineTo(-105, 295); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6d28d9';
+    ctx.beginPath();
+    ctx.moveTo(-58, -40); ctx.lineTo(0, -40); ctx.lineTo(0, 295);
+    ctx.lineTo(-105, 295); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d4a017'; ctx.fillRect(-62, 38, 124, 22);
+    ctx.fillStyle = '#f5c542'; rr(ctx, -24, 34, 48, 30, 8); ctx.fill();
+    const pose = { hook: [[-118, -150], [118, -150]],
+      akibat: [[-92, -196], [92, -196]],
+      solusi: [[-128, 30], [132, -96]], checklist: [[-128, 30], [140, -70]],
+      podium: [[-140, -60], [140, -60]], demo: [[-96, 84], [96, 84]],
+      pede: [[-128, 30], [132, -96]], harga: [[-96, 84], [132, -96]],
+      cta: [[-128, 30], [140, -70]] }[beat] || [[-128, 30], [128, 30]];
+    ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 42; ctx.lineCap = 'round';
+    for (const [hx, hy] of pose) {
+      ctx.beginPath(); ctx.moveTo(hx < 0 ? -52 : 52, -28);
+      ctx.quadraticCurveTo(hx * 0.82, (hy - 28) / 2, hx, hy); ctx.stroke();
+    }
+    ctx.fillStyle = '#f2c29b';
+    for (const [hx, hy] of pose) {
+      ctx.beginPath(); ctx.arc(hx, hy, 24, 0, 7); ctx.fill();
+    }
+    if (['pede', 'solusi', 'harga'].includes(beat)) {
+      ctx.strokeStyle = '#f2c29b'; ctx.lineWidth = 15;
+      ctx.beginPath(); ctx.moveTo(132, -104); ctx.lineTo(132, -142); ctx.stroke();
+    }
+    ctx.fillStyle = '#f2a7bb';
+    ctx.beginPath(); ctx.ellipse(0, -128, 88, 104, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -52, 96, 52, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f7d3b3';
+    ctx.beginPath(); ctx.ellipse(0, -140, 56, 64, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#33241d';
+    ctx.beginPath(); ctx.arc(-21, -148, 6, 0, 7); ctx.arc(21, -148, 6, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#b3543f'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (['hook', 'akibat', 'situasi'].includes(beat)) ctx.arc(0, -102, 15, Math.PI * 1.15, Math.PI * 1.85);
+    else ctx.arc(0, -118, 17, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(244,114,182,.5)';
+    ctx.beginPath(); ctx.arc(-36, -122, 11, 0, 7); ctx.arc(36, -122, 11, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function gambarFallback(ctx, beat, fotoImg, p, t) {
+    const pal = PALET[beat.beat] || PALET.situasi;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    for (const [x, y, r] of [[110, 250, 70], [620, 210, 52], [560, 420, 34], [90, 520, 40]]) {
+      ctx.beginPath(); ctx.arc(x, y + Math.sin(t * 1.4 + x) * 6, r, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(146,94,52,.28)'; ctx.fillRect(0, 1010, W, H - 1010);
+    ctx.fillStyle = 'rgba(146,94,52,.18)'; ctx.fillRect(0, 1010, W, 10);
+    const geser = (p - 0.5) * 26; // kamera halus
+    if (fotoImg) {
+      gambarTokoh(ctx, 205 + geser, 640, 0.92, beat.beat, t);
+      const fx = 372, fy = 300, fw = 300, fh = 520;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
+      ctx.fillStyle = '#fff'; rr(ctx, fx, fy, fw, fh, 30); ctx.fill();
+      ctx.restore();
+      ctx.save(); rr(ctx, fx + 12, fy + 12, fw - 24, fh - 24, 22); ctx.clip();
+      const skala = Math.max((fw - 24) / fotoImg.width, (fh - 24) / fotoImg.height);
+      const dw = fotoImg.width * skala, dh = fotoImg.height * skala;
+      ctx.drawImage(fotoImg, fx + fw / 2 - dw / 2, fy + fh / 2 - dh / 2, dw, dh);
+      ctx.restore();
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 6; rr(ctx, fx, fy, fw, fh, 30); ctx.stroke();
+      ctx.save(); rr(ctx, fx, fy, fw, fh, 30); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,.20)';
+      const kx = fx - 120 + ((t * 130) % (fw + 240));
+      ctx.beginPath(); ctx.moveTo(kx, fy + fh); ctx.lineTo(kx + 70, fy);
+      ctx.lineTo(kx + 130, fy); ctx.lineTo(kx + 60, fy + fh); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    } else {
+      gambarTokoh(ctx, W / 2 + geser, beat.beat === 'checklist' ? 715 : 620,
+        beat.beat === 'checklist' ? 0.92 : 1.12, beat.beat, t);
+    }
+    ctx.textAlign = 'center';
+    if (beat.beat === 'checklist') {
+      const items = ['Kata deskripsinya', 'Cek faktanya', 'Baru putuskan'];
+      items.forEach((it, i) => {
+        const y = 212 + i * 70;
+        ctx.fillStyle = 'rgba(255,255,255,.94)'; rr(ctx, 130, y, 460, 60, 30); ctx.fill();
+        ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.arc(178, y + 30, 19, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(168, y + 30); ctx.lineTo(176, y + 39);
+        ctx.lineTo(190, y + 20); ctx.stroke();
+        ctx.fillStyle = '#1f2937'; teksPas(ctx, it, 350, 30);
+        ctx.textAlign = 'left'; ctx.fillText(it, 214, y + 41); ctx.textAlign = 'center';
+      });
+    }
+    if (beat.beat === 'podium') {
+      [['2', 150, 880, 150], ['1', 300, 800, 230], ['3', 450, 880, 150]].forEach(([n, x, y, h]) => {
+        ctx.fillStyle = n === '1' ? '#f59e0b' : '#e5e7eb';
+        rr(ctx, x, y, 130, h, 14); ctx.fill();
+        ctx.fillStyle = n === '1' ? '#fff' : '#6b7280';
+        ctx.font = 'bold 64px sans-serif'; ctx.fillText(n, x + 65, y + 82);
+      });
+    }
+    if (beat.beat === 'harga' && beat.harga) {
+      const teks = 'Rp' + String(beat.harga).replace(/\D/g, '')
+        .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      teksPas(ctx, teks, 420, 58);
+      const w = ctx.measureText(teks).width + 70;
+      ctx.fillStyle = '#e11d48'; rr(ctx, W / 2 - w / 2, 232, w, 92, 46); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillText(teks, W / 2, 232 + 62);
+    }
+    if (beat.produk && !fotoImg && !['checklist','podium','harga'].includes(beat.beat)) {
+      const nama = String(beat.produk).slice(0, 42);
+      teksPas(ctx, nama, 600, 36);
+      const w = ctx.measureText(nama).width + 56;
+      ctx.fillStyle = 'rgba(24,38,46,.92)'; rr(ctx, W / 2 - w / 2, 228, w, 64, 32); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(nama, W / 2, 228 + 43);
+    }
+    ctx.textAlign = 'left';
+  }
+
+  function gambarAdegan(ctx, beat, img, p, t, fotoImg) {
     if (img) {
       const zoom = 1.04 + 0.09 * ease(p);
       const fx = beat.fx != null ? beat.fx : 0.5;
@@ -32,16 +171,7 @@
       const cy = Math.min(Math.max(fy * img.height, ch / 2), img.height - ch / 2);
       ctx.drawImage(img, cx - cw / 2, cy - ch / 2, cw, ch, 0, 0, W, H);
     } else {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#fdf3e3'); g.addColorStop(1, '#f6d9c8');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#7c3aed'; ctx.font = 'bold 44px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(LABEL[beat.beat] || beat.beat.toUpperCase(), W / 2, 520);
-      ctx.fillStyle = '#444'; ctx.font = '30px sans-serif';
-      ctx.fillText('Kartun kode (cadangan)', W / 2, 590);
-      ctx.fillText('gambar adegan belum ada', W / 2, 640);
-      ctx.textAlign = 'left';
+      gambarFallback(ctx, beat, fotoImg, p, t);
     }
     ctx.save();
     for (let i = 0; i < 22; i++) {
@@ -122,6 +252,7 @@
   async function render(opts) {
     const beats = opts.beats;
     const imgs = await Promise.all(beats.map(b => b.img ? muatGambar(b.img).catch(() => null) : null));
+    const fotos = await Promise.all(beats.map(b => (!b.img && b.foto) ? muatGambar(b.foto).catch(() => null) : null));
     let durasi = beats.map(b => Math.max(2.4, (b.narasi || '').length / 13));
     let audioCtx = null, audioSrc = null, dest = null;
     if (opts.audioDataUrl) {
@@ -155,7 +286,7 @@
         let acc = 0, i = 0;
         while (i < beats.length - 1 && t >= acc + durasi[i]) { acc += durasi[i]; i++; }
         const p = Math.min(1, (t - acc) / durasi[i]);
-        gambarAdegan(ctx, beats[i], imgs[i], p, t);
+        gambarAdegan(ctx, beats[i], imgs[i], p, t, fotos[i]);
         overlay(ctx, beats[i], i, beats.length, p);
         if (opts.onStatus) opts.onStatus(t, total, beats[i].beat);
         requestAnimationFrame(frame);
@@ -167,5 +298,5 @@
     return { blob: new Blob(chunks, { type: mime.split(';')[0] }),
              mime, durasi: total, ekstensi: mime.includes('mp4') ? 'mp4' : 'webm' };
   }
-  window.NHBrowserRender = { render };
+  window.NHBrowserRender = { render, _gambarAdegan: gambarAdegan, _overlay: overlay, _muatGambar: muatGambar };
 })();
