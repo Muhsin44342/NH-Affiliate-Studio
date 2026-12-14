@@ -16,7 +16,9 @@
     ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
     ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
-  function ease(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+  function ease(p) { // kurva kecepatan masuk-keluar (Filmcraft)
+    return window.NHFilmcraftFX ? window.NHFilmcraftFX.Easing.masukKeluar(p)
+      : (p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2); }
   function subtitleRingkas(teks) {
     const satuan = { nol:0, satu:1, dua:2, tiga:3, empat:4, lima:5, enam:6,
       tujuh:7, delapan:8, sembilan:9 };
@@ -641,25 +643,43 @@
         }
       });
     }
+    let infoWarna = null;
+    if (window.NHFilmcraftFX) {
+      const hasilWarna = window.NHFilmcraftFX.samakanWarna(imgs);
+      if (hasilWarna.imgs) imgs.splice(0, imgs.length, ...hasilWarna.imgs);
+      infoWarna = hasilWarna;
+    }
     const fotos = await Promise.all(beats.map(b => (b.foto && ((!b.img && !(b.keyframes && b.keyframes.length)) || b._cadanganTokoh)) ? muatGambar(b.foto).catch(() => null) : null));
     let durasi = beats.map(b => Math.max(2.4, (b.narasi || '').length / 13));
     let audioCtx = null, audioSrc = null, dest = null, analyser = null;
+    let infoLoudness = null;
     if (opts.audioDataUrl) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const buf = await (await fetch(opts.audioDataUrl)).arrayBuffer();
       const decoded = await audioCtx.decodeAudioData(buf);
-      const totalKarakter = beats.reduce((a, b) => a + Math.max(8, (b.narasi || '').length), 0);
-      durasi = beats.map(b => Math.max(1.2, decoded.duration * Math.max(8, (b.narasi || '').length) / totalKarakter));
+      durasi = window.NHFilmcraftFX
+        ? window.NHFilmcraftFX.durasiDariAudio(beats, decoded.duration)
+        : beats.map(b => decoded.duration / beats.length);
       audioSrc = audioCtx.createBufferSource(); audioSrc.buffer = decoded;
-      dest = audioCtx.createMediaStreamDestination(); audioSrc.connect(dest);
+      dest = audioCtx.createMediaStreamDestination();
+      const gainNarasi = audioCtx.createGain();
+      if (window.NHFilmcraftFX) {
+        infoLoudness = window.NHFilmcraftFX.gainNormalisasi(decoded);
+        gainNarasi.gain.value = infoLoudness.gain;
+      }
+      audioSrc.connect(gainNarasi); gainNarasi.connect(dest);
       analyser = audioCtx.createAnalyser(); analyser.fftSize = 512;
-      audioSrc.connect(analyser);
+      gainNarasi.connect(analyser);
     }
     let sfxDest = null;
     if (opts.sfx !== false && window.NHMotionFX) {
       if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         dest = audioCtx.createMediaStreamDestination(); }
-      sfxDest = dest;
+      const gainSfx = audioCtx.createGain();
+      gainSfx.gain.value = window.NHFilmcraftFX
+        ? window.NHFilmcraftFX.GAIN_SFX : 0.13;
+      gainSfx.connect(dest);
+      sfxDest = gainSfx;
     }
     const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
@@ -674,11 +694,16 @@
     const selesai = new Promise(res => rec.onstop = res);
     const total = durasi.reduce((a, b) => a + b, 0);
     rec.start(250);
-    if (audioSrc) audioSrc.start();
+    let waktuMulaiAudio = null;
+    if (audioSrc) { waktuMulaiAudio = audioCtx.currentTime + 0.05;
+      audioSrc.start(waktuMulaiAudio); }
     const mulai = performance.now();
+    const qcPerAdegan = [];
     await new Promise(res => {
       function frame(now) {
-        const t = (now - mulai) / 1000;
+        const t = (audioSrc && window.NHFilmcraftFX)
+          ? window.NHFilmcraftFX.jamAudio(audioCtx, waktuMulaiAudio)
+          : (now - mulai) / 1000;
         if (t >= total) return res();
         let acc = 0, i = 0;
         while (i < beats.length - 1 && t >= acc + durasi[i]) { acc += durasi[i]; i++; }
@@ -710,6 +735,10 @@
           gambarAdegan(ctx, beats[i], imgs[i], p, t, fotos[i], amp);
         }
         overlay(ctx, beats[i], i, beats.length, p, t);
+        if (window.NHFilmcraftFX && p > 0.45 && !qcPerAdegan[i]) {
+          qcPerAdegan[i] = Object.assign({ beat: beats[i].beat },
+            window.NHFilmcraftFX.qcFrameCanvas(canvas));
+        }
         if (opts.onStatus) opts.onStatus(t, total, beats[i].beat);
         requestAnimationFrame(frame);
       }
@@ -717,8 +746,16 @@
     });
     rec.stop(); await selesai;
     if (audioCtx) audioCtx.close();
+    const qcGagal = qcPerAdegan.filter(q => q && !q.ok);
+    if (qcGagal.length) throw new Error('QC frame gagal, unduh ditahan: ' +
+      qcGagal.map(q => 'adegan ' + q.beat + ' ' + q.masalah.join(', ')).join('; '));
+    if (window.NHFilmcraftFX) window.NHFilmcraftFX.catatPerintah('render-browser',
+      { adegan: beats.length, durasi: +total.toFixed(2),
+        loudnessDb: infoLoudness ? +infoLoudness.sesudahRmsDb.toFixed(1) : null,
+        warnaTerkoreksi: infoWarna ? infoWarna.terkoreksi : 0 });
     return { blob: new Blob(chunks, { type: mime.split(';')[0] }),
-             mime, durasi: total, ekstensi: mime.includes('mp4') ? 'mp4' : 'webm' };
+             mime, durasi: total, ekstensi: mime.includes('mp4') ? 'mp4' : 'webm',
+             qc: qcPerAdegan, loudness: infoLoudness, warna: infoWarna };
   }
   window.NHBrowserRender = { render, _gambarAdegan: gambarAdegan, _overlay: overlay, _muatGambar: muatGambar, _validasiTanda: validasiTanda, _cekPikselWajah: cekPikselWajah, _subtitleRingkas: subtitleRingkas, _labelPenonton: LABEL, _gerbangAdeganProduk: gerbangAdeganProduk, _urutanKeyframe: urutanKeyframe, _posisiSiklus: posisiSiklus, _periodeSiklus: PERIODE_SIKLUS };
 })();
